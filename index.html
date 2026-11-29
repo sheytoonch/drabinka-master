@@ -26,6 +26,67 @@
  --dm-track-pitch:calc(var(--dm-track-width) + var(--dm-track-gap));
 }
 
+/* Board design system: a single palette for both models. Local geometry is
+   supplied by each layout; the presentation layer uses the same tokens. */
+:root{
+ --dm-board-panel-fill:#151f2d;
+ --dm-board-panel-text:#e0e9f5;
+ --dm-board-chapter-fill:#213349;
+ --dm-board-between-fill:#121d2c;
+ --dm-guide-color:rgba(122,150,181,.43);
+ --dm-board-frame-color:#58718e;
+ --dm-scroll-track:#1b2a3b;
+ --dm-scroll-thumb:#61748d;
+ --dm-board-description-fill:#202d3d;
+ --dm-board-description-hover-fill:#27364a;
+ --dm-board-description-text:#e2ebf7;
+ --dm-board-description-hover-border:#50637e;
+ --dm-board-insert-accent:#829bc7;
+ --dm-board-insert-edge:#94b2d9;
+ --dm-tile-selection-ring:#d7f2ff;
+ --dm-tile-selection-glow:rgba(102,193,242,.27);
+ --dm-board-frame-width:calc(2 * var(--dm-border-width-thin));
+ --dm-board-guide-width:var(--dm-border-width-thin);
+ --dm-board-guide-pitch:var(--graph-node-gap);
+ --dm-board-guide-pattern:repeating-linear-gradient(to bottom,var(--dm-guide-color) 0 var(--dm-board-guide-width),transparent var(--dm-board-guide-width) var(--dm-board-guide-pitch));
+ --dm-board-rail-fill:var(--dm-scroll-track);
+ --dm-board-rail-action-color:var(--dm-scroll-thumb);
+ --dm-board-rail-icon-size:13px;
+ --dm-action-icon-stroke:2;
+ --dm-board-description-padding:8px;
+ --dm-board-description-radius:5px;
+ --dm-board-insert-fill:color-mix(in srgb,var(--dm-board-between-fill) 88%,var(--dm-board-insert-accent));
+ --dm-board-frame-layer:28;
+ --dm-board-insert-layer:calc(var(--dm-board-frame-layer) + 1);
+ --dm-board-insert-action-layer:calc(var(--dm-board-insert-layer) + 1);
+ /* Resizer is a distinct interaction layer, not a synonym of insert action. */
+ --dm-board-resizer-layer:30;
+ --dm-tile-selection-width:3px;
+ --dm-tile-selection-offset:2px;
+ --dm-tile-selection-glow-width:6px;
+}
+html[data-theme="light"]{
+ --dm-light-board:#c2c2c2;
+ --dm-light-lane-base:#ffffff;
+ --dm-light-side:#b8b8b8;
+ --dm-board-panel-fill:var(--dm-light-side);
+ --dm-board-panel-text:#41526a;
+ --dm-board-chapter-fill:#bababa;
+ --dm-board-between-fill:var(--dm-light-board);
+ --dm-guide-color:rgba(80,107,138,.37);
+ --dm-board-frame-color:#8da1b9;
+ --dm-scroll-track:var(--dm-light-side);
+ --dm-scroll-thumb:#737373;
+ --dm-board-description-fill:var(--dm-light-board);
+ --dm-board-description-hover-fill:#cecece;
+ --dm-board-description-text:#41526a;
+ --dm-board-description-hover-border:#d0d2d7;
+ --dm-board-insert-accent:#7593bc;
+ --dm-board-insert-edge:#607fa7;
+ --dm-tile-selection-ring:#246a9c;
+ --dm-tile-selection-glow:rgba(36,106,156,.24);
+}
+
 /* === B01 Fundamenty, SIATKA i motyw bazowy ===
    Kolejność B01-B10 jest częścią kaskady; sekcje zawierają również zależne nadpisania.
    Nie przenosić reguł między sekcjami bez dowodu równoważności. */
@@ -82,13 +143,12 @@ html[data-theme="dark"] .empty-lane-name::selection{background:#b5d6f2;color:#14
 .chapter{display:grid;grid-template-columns:var(--left) minmax(0,1fr) var(--right);grid-template-rows:auto minmax(max-content,1fr);min-width:0;flex-shrink:0;}.chapter:last-child{flex-grow:1;}
 .chapter-bar{grid-column:1 / -1;min-height:37px;display:grid;grid-template-columns:var(--left) minmax(0,1fr) var(--right);align-items:stretch;border-top:0;border-bottom:0;background:#dfe8f3;user-select:none;position:relative;z-index:2;}
 .chapter:first-child .chapter-bar{border-top:0;}.chapter-bar.active{background:#d4e4fb;}.chapter-seg{min-width:0;display:flex;align-items:center;padding:4px 10px;}.chapter-seg.left{gap:7px;border-right:3px solid #8da1b9;}.chapter-seg.middle{justify-content:flex-start;}.chapter-seg.right{border-left:3px solid #8da1b9;}.chapter-bar .handle{cursor:grab;color:#6f849c;font-weight:900;font-size:18px;line-height:1;}.chapter-bar input{margin:0 4px 0 0;accent-color:#416fae;}.chapter-bar .chapter-index{font-weight:850;font-size:12px;white-space:nowrap;}.chapter-bar .chapter-title{font-weight:850;font-size:12px;cursor:text;min-width:100px;min-height:21px;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.chapter-bar .chapter-title .edit-input{min-width:100px;width:100%;padding:1px 2px;}.chapter-bar .chapter-title:hover{text-decoration:underline;text-decoration-style:dotted;}.chapter-bar .chapter-title.is-empty{opacity:.55;font-style:italic;}
-.chapter-left, .chapter-right{min-width:0;padding:10px 10px 13px;background:#fff;}.chapter-left{border-right:3px solid #8da1b9;display:flex;}.chapter-right{border-left:3px solid #8da1b9;}.chapter-left .chapter-desc{width:100%;height:100%;min-height:100%;resize:none;overflow:auto;border:var(--dm-border-width-thin) solid transparent;background:#f6f8fb;padding:8px;border-radius:5px;line-height:1.43;font-size:12px;color:#41526a;}.chapter-left .chapter-desc:hover, .chapter-left .chapter-desc:focus{border-color:#d0d2d7;background:white;outline:none;box-shadow:none;}
+.chapter-left, .chapter-right{min-width:0;padding:10px 10px 13px;background:#fff;}.chapter-left{border-right:3px solid #8da1b9;display:flex;}.chapter-right{border-left:3px solid #8da1b9;}.chapter-left .chapter-desc{width:100%;height:100%;min-height:100%;resize:none;overflow:auto;border:var(--dm-border-width-thin) solid transparent;background:#f6f8fb;padding:var(--dm-board-description-padding);border-radius:var(--dm-board-description-radius);line-height:1.43;font-size:12px;color:#41526a;}.chapter-left .chapter-desc:hover, .chapter-left .chapter-desc:focus{border-color:#d0d2d7;background:white;outline:none;box-shadow:none;}
 .chapter-middle{min-width:0;overflow:hidden;background:#fbfcfe;padding:8px 0 13px;position:relative;}
 /* w SIATCE wyrównujemy pionowe odsunięcie planszy do układu znanego z GRAFU,
    aby pas podglądu nowego rozdziału przecinał opis i planszę na tej samej wysokości. */
 .app:not(.graph-mode-active) .chapter-middle{padding-top:10px;}
-:root{--dm-guide-color:rgba(122,150,181,.43);}
-html[data-theme="light"]{--dm-guide-color:rgba(80,107,138,.37);}.board-shift{padding:0 var(--dm-board-inset);min-height:100%;}.moment, .gaprow{display:grid;gap:3px;}.moment{min-height:61px;align-items:stretch;}.moment + .gaprow{margin-top:0;}.gaprow{height:var(--chapter-insert-gap);position:relative;}.gaprow:hover{background:#eef5fd;}.gap-split{position:relative;z-index:8;width:21px;height:var(--chapter-insert-gap);min-width:0;padding:0;display:grid;place-items:center;border:0;border-radius:3px;background:transparent;color:#819bb9;font-weight:700;opacity:.57;cursor:pointer;}.gaprow:hover .gap-split, .gap-split:hover, .gap-split:focus-visible{opacity:1;color:#265c9c;background:#cfe5ff;}.split-highlight{position:absolute;left:0;right:0;height:var(--chapter-insert-gap);background:rgba(194,219,250,.72);border-top:var(--dm-border-width-thin) solid #80a9df;border-bottom:var(--dm-border-width-thin) solid #80a9df;pointer-events:none;z-index:7;}.gap-place{height:var(--chapter-insert-gap);min-width:0;cursor:crosshair;border-radius:3px;position:relative;}.gap-place:hover{background:#e6f0fc;}.gap-place:hover:after{content:"";position:absolute;top:calc((var(--chapter-insert-gap) - 2px)/2);left:3px;right:3px;border-top:2px solid #8eabda;}.cell{min-width:0;min-height:57px;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:1px 2px;cursor:crosshair;border-radius:5px;}.cell.drop, .gap-place.drop{background:#f5eddb!important;outline:2px dashed #b19b77;outline-offset:-2px;}.cell:hover{background:#f0f6fe;}.cell:not(:has(.tile)){background:transparent;}.cell:not(:has(.tile)):hover{background:#f0f6fe;}.cell:not(:has(.tile)):hover::after{content:"＋";font-size:15px;color:#93b0ce;display:grid;place-items:center;flex:1;pointer-events:none;}
+.board-shift{padding:0 var(--dm-board-inset);min-height:100%;}.moment, .gaprow{display:grid;gap:3px;}.moment{min-height:61px;align-items:stretch;}.moment + .gaprow{margin-top:0;}.gaprow{height:var(--chapter-insert-gap);position:relative;}.gaprow:hover{background:#eef5fd;}.gap-split{position:relative;z-index:8;width:21px;height:var(--chapter-insert-gap);min-width:0;padding:0;display:grid;place-items:center;border:0;border-radius:3px;background:transparent;color:#819bb9;font-weight:700;opacity:.57;cursor:pointer;}.gaprow:hover .gap-split, .gap-split:hover, .gap-split:focus-visible{opacity:1;color:#265c9c;background:#cfe5ff;}.split-highlight{position:absolute;left:0;right:0;height:var(--chapter-insert-gap);background:rgba(194,219,250,.72);border-top:var(--dm-border-width-thin) solid #80a9df;border-bottom:var(--dm-border-width-thin) solid #80a9df;pointer-events:none;z-index:7;}.gap-place{height:var(--chapter-insert-gap);min-width:0;cursor:crosshair;border-radius:3px;position:relative;}.gap-place:hover{background:#e6f0fc;}.gap-place:hover:after{content:"";position:absolute;top:calc((var(--chapter-insert-gap) - 2px)/2);left:3px;right:3px;border-top:2px solid #8eabda;}.cell{min-width:0;min-height:57px;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:1px 2px;cursor:crosshair;border-radius:5px;}.cell.drop, .gap-place.drop{background:#f5eddb!important;outline:2px dashed #b19b77;outline-offset:-2px;}.cell:hover{background:#f0f6fe;}.cell:not(:has(.tile)){background:transparent;}.cell:not(:has(.tile)):hover{background:#f0f6fe;}.cell:not(:has(.tile)):hover::after{content:"＋";font-size:15px;color:#93b0ce;display:grid;place-items:center;flex:1;pointer-events:none;}
 .tile{position:relative;min-width:0;padding:var(--dm-tile-padding);border-radius:7px;border:var(--dm-tile-border-width) solid color-mix(in srgb,var(--tile-accent) 62%,#72849b);background:color-mix(in srgb,var(--tile-accent) 57%,white);box-shadow:0 1px 3px #2231480e;cursor:grab;outline-offset:1px;}
 .tile:hover{filter:saturate(1.09);box-shadow:0 2px 6px #22314820;}.tile.selected{outline:none;border-color:color-mix(in srgb,var(--tile-accent) 82%,#52657d);}.tile.dragging, .tag-pill.dragging{opacity:.45;}.tile-text{font-size:calc(12px * var(--dm-font-scale));line-height:1.34;white-space:pre-wrap;overflow-wrap:anywhere;min-height:calc(19px * var(--dm-font-scale));cursor:text;}.tile-tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;}.attached-tag{padding:2px 5px;border-radius:5px;background:#ffffffac;border:var(--dm-border-width-thin) solid #8d9eae42;font-size:calc(9px * var(--dm-font-scale));color:#435267;cursor:default;line-height:1.15;}
 .stat{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;padding:5px 0;border-bottom:var(--dm-border-width-thin) solid #e7ebf2;}.stat .dot{display:inline-block;background:var(--dot);width:8px;height:8px;border-radius:50%;vertical-align:middle;margin-right:5px;}.stat strong{font-size:10px;color:#6b8297;}.summary-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px;}.summary-tags .summary-tag{font:inherit;font-size:10px;line-height:1.3;color:#60748c;background:#eef2f6;border:0;border-radius:4px;padding:3px 5px;cursor:pointer;text-align:left;min-width:0;overflow-wrap:anywhere;max-width:100%;}.summary-tags .summary-tag:hover{box-shadow:inset 0 0 0 1px currentColor;} .summary-tags .summary-tag[aria-pressed=true]{background:#f9e7a9;color:#253449;box-shadow:inset 0 0 0 1px #ac8845;}.empty-summary{font-size:11px;color:#9ba9b6;line-height:1.45;}
@@ -195,9 +255,8 @@ html[data-theme="dark"] .chapter-seg.left, html[data-theme="dark"] .chapter-left
 html[data-theme="dark"] .chapter-seg.right, html[data-theme="dark"] .chapter-right{border-left-color:#42546c;}
 html[data-theme="dark"] .chapter-bar .handle{color:#a1b3c8;}
 html[data-theme="dark"] .chapter-bar input{accent-color:#a4c4ee;}
-html[data-theme="dark"] .chapter-left, html[data-theme="dark"] .chapter-right{background:#151f2d;color:#e0e9f5;}
-html[data-theme="dark"] .chapter-left .chapter-desc{background:#202d3d;color:#e2ebf7;border-color:transparent;scrollbar-color:#647b97 #202d3d;}
-html[data-theme="dark"] .chapter-left .chapter-desc:hover, html[data-theme="dark"] .chapter-left .chapter-desc:focus{background:#27364a;border-color:#50637e;}
+html[data-theme="dark"] .chapter-left, html[data-theme="dark"] .chapter-right{background:var(--dm-board-panel-fill);color:var(--dm-board-panel-text);}
+html[data-theme="dark"] .chapter-left .chapter-desc{scrollbar-color:#647b97 var(--dm-board-description-fill);}
 html[data-theme="dark"] .chapter-middle{background:#121c2a;}
 /* siatka pionowa: odstęp wyznacza wiersz o rzeczywistej
    wysokości kafelka + jeden wspólny odstęp 18px między wierszami.
@@ -1038,7 +1097,7 @@ html[data-theme="dark"] .app-footer .project-timer-value{color:#ecf4fe;}
 
 /* czytelne wątki i zwijane, regulowane panele. */
 .thread-guides{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;}
-.thread-guide{position:absolute;top:0;bottom:0;width:1px;background:rgba(99,122,152,.24);pointer-events:none;}
+.thread-guide{position:absolute;top:0;bottom:0;width:var(--dm-board-guide-width);background:rgba(99,122,152,.24);pointer-events:none;}
 html[data-theme="dark"] .thread-guide{background:rgba(153,177,206,.25);}
 .head-shift .thread-guides{z-index:3;}
 .upper-shell{position:relative;}
@@ -1058,7 +1117,7 @@ html[data-theme="dark"] .panel-toggle:hover, html[data-theme="dark"] .panel-togg
 .upper-shell.left-collapsed .chapter-seg.left{padding:3px 5px;justify-content:center;}
 .upper-shell.left-collapsed .chapter-seg.left .handle, .upper-shell.left-collapsed .chapter-seg.left input, .upper-shell.left-collapsed .chapter-seg.left .chapter-index{display:none;}
 .upper-shell.right-collapsed .chapter-seg.right{padding:0;}
-.panel-resizer{position:absolute;top:0;bottom:8px;width:11px;z-index:30;cursor:col-resize;touch-action:none;user-select:none;background:transparent;transform:translateX(-50%);}
+.panel-resizer{position:absolute;top:0;bottom:8px;width:11px;z-index:var(--dm-board-resizer-layer);cursor:col-resize;touch-action:none;user-select:none;background:transparent;transform:translateX(-50%);}
 .panel-resizer::before{content:"";display:block;position:absolute;left:5px;top:0;bottom:0;width:1px;background:transparent;pointer-events:none;}
 .panel-resizer:hover::before, .dm-resizing .panel-resizer::before{background:#89a5c9;}
 .panel-resizer-left{left:var(--left);}
@@ -1687,36 +1746,7 @@ html[data-theme="light"] .upper-shell.graph-rail-integrated .graph-rail-boundary
 /* jedna geometria granic rozdziałów i paneli.
    Pionowe separatory należą wyłącznie do upper-shell, poziome wyłącznie
    do graph-chapter-geometry; nagłówki, podsumowania i pasy nie rysują linii. */
-.upper-shell.graph-rail-integrated{
- position:relative;
- --graph-frame-edge:#58718e;
- --graph-frame-inner:#42546c;
- --graph-frame-chapter:#647e9d;
-}
-html[data-theme="light"] .upper-shell.graph-rail-integrated{
- --graph-frame-edge:#8da1b9;
- --graph-frame-inner:#b4c3d6;
- --graph-frame-chapter:#849ab3;
-}
-/* Jedna warstwa przez całą wysokość górnego interfejsu, bez kawałków
-   w nagłówkach, rozdziałach, szynie ani stopce poziomego scrolla. */
-.upper-shell.graph-rail-integrated::before{
- content:"";
- position:absolute;
- inset:0;
- z-index:28;
- pointer-events:none;
- background-image:
-  linear-gradient(var(--graph-frame-inner),var(--graph-frame-inner)),
-  linear-gradient(var(--graph-frame-edge),var(--graph-frame-edge)),
-  linear-gradient(var(--graph-frame-edge),var(--graph-frame-edge));
- background-repeat:no-repeat;
- background-size:1px 100%,2px 100%,2px 100%;
- background-position:
-  calc(var(--left) - 1px) 0,
-  calc(var(--left) + var(--graph-rail-width) - 2px) 0,
-  calc(100% - var(--right) - var(--scrollbar-space)) 0;
-}
+.upper-shell.graph-rail-integrated{position:relative;--dm-board-active-rail-width:var(--graph-rail-width);}
 /* Wszystkie stare źródła pionowych linii są wyłączone, separator jest jeden. */
 .graph-mode-active .upper-shell.graph-rail-integrated .panel-cap.left, .graph-mode-active .upper-shell.graph-rail-integrated .panel-cap.right, .graph-mode-active .upper-shell.graph-rail-integrated .h-rail-grid .spare, .graph-mode-active .upper-shell.graph-rail-integrated .graph-rail-head, .graph-mode-active .upper-shell.graph-rail-integrated .graph-rail-scroll-spare, .graph-mode-active .upper-shell.graph-rail-integrated .graph-chapter-rail, .graph-mode-active .upper-shell.graph-rail-integrated .graph-project>.chapter-left, .graph-mode-active .upper-shell.graph-rail-integrated .graph-project>.chapter-right, .graph-mode-active .upper-shell.graph-rail-integrated .graph-chapter-preview-left, .graph-mode-active .upper-shell.graph-rail-integrated .graph-chapter-preview-rail, .graph-mode-active .upper-shell.graph-rail-integrated .graph-chapter-preview-right{
  border-left:0!important;
@@ -1917,7 +1947,7 @@ html[data-theme="dark"] .thread-filter-list::-webkit-scrollbar-thumb{
 .graph-mode-active .graph-board .graph-lane{background-image:none!important;border:0!important;}
 .graph-mode-active .graph-board .empty-lane{border-left:0!important;border-right:0!important;}
 .graph-track-dividers{position:absolute;inset:0;z-index:0;pointer-events:none;}
-.graph-track-divider{position:absolute;top:0;bottom:0;width:1px;pointer-events:none;background:repeating-linear-gradient(to bottom,var(--dm-guide-color) 0 1px,transparent 1px var(--graph-node-gap));}
+.graph-track-divider{position:absolute;top:0;bottom:0;pointer-events:none;}
 
 /* Headers are the collapse controls; no icon buttons. */
 .upper-head .panel-cap.left[data-panel-header],.upper-head .panel-cap.right[data-panel-header]{cursor:pointer;user-select:none;transition:background-color .14s;}
@@ -2093,7 +2123,7 @@ html[data-theme="light"] .graph-chapter-delete:hover{background:#fbe2e2;color:#a
    wstawiania rozdziałów pozostają bez zmian. */
 .graph-mode-active .graph-project .graph-chapter-geometry-line{
  left:var(--left);right:auto;width:var(--graph-rail-width,18px);
- height:1px;background:rgba(119,151,184,.75);box-shadow:none;
+ height:var(--dm-border-width-thin);background:none;box-shadow:none;
 }
 html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-banner-chip{
  background:transparent;color:#566c85;border-color:transparent;
@@ -2106,7 +2136,7 @@ html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-banner
 }
 html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-banner-index{color:inherit;}
 html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-banner-chip.is-active .graph-chapter-banner-index{color:inherit;}
-html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-geometry-line{background:rgba(101,133,166,.67);}
+
 .graph-mode-active .graph-project >.chapter-left,
 .graph-mode-active .graph-project >.chapter-right{align-content:start;min-height:0;padding:10px 9px;}
 .graph-mode-active .graph-project .graph-chapter-inspector{
@@ -2125,8 +2155,8 @@ html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-geomet
 
 .graph-mode-active .graph-project .graph-chapter-inspector .chapter-desc{
  display:block;min-height:132px;height:clamp(132px,26vh,330px);width:100%;
- padding:9px;resize:vertical;overflow:auto;border:var(--dm-border-width-thin) solid #3d5065;border-radius:6px;
- background:#202d3d;color:#e1ebf6;line-height:1.45;font-size:12px;
+ padding:var(--dm-board-description-padding);resize:vertical;overflow:auto;border:var(--dm-border-width-thin) solid transparent;border-radius:var(--dm-board-description-radius);
+ line-height:1.45;font-size:12px;
 }
 .graph-mode-active .graph-project .graph-chapter-inspector .chapter-desc:focus-visible{outline:2px solid #8bc2f4!important;}
 .graph-mode-active .graph-project .graph-chapter-inspector-count{
@@ -2138,9 +2168,7 @@ html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-geomet
 html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-inspector-eyebrow{color:#607993;}
 html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-inspector-title{color:#243b56;}
 html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-inspector-count{color:#69819b;}
-html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-inspector .chapter-desc{
- background:#f4f7fb;color:#283d56;border-color:#c7d5e3;
-}
+
 .upper-shell.left-collapsed .graph-chapter-inspector-left,
 .upper-shell.right-collapsed .graph-chapter-inspector-right{display:none!important;}
 
@@ -2198,13 +2226,9 @@ html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-inspec
 /* siatka korzysta z osobnej, nieruchomej szyny 18 px.
    Graf pozostaje nietknięty. Nie rysujemy linii osobno w każdym wierszu. */
 .upper-shell.grid-rail-integrated{
- --grid-rail-width:var(--dm-rail-width-resolved,18px);
- --grid-rail-edge:#58718e;
- --grid-rail-inner:#42546c;
+ --grid-rail-width:var(--dm-rail-width-resolved);
+ --dm-board-active-rail-width:var(--grid-rail-width);
  position:relative;
-}
-html[data-theme="light"] .upper-shell.grid-rail-integrated{
- --grid-rail-edge:#8da1b9;--grid-rail-inner:#b4c3d6;
 }
 .upper-shell.grid-rail-integrated .upper-head,
 .upper-shell.grid-rail-integrated .h-rail-grid,
@@ -2229,19 +2253,7 @@ html[data-theme="light"] .upper-shell.grid-rail-integrated{
 .upper-shell.grid-rail-integrated .grid-rail-scroll-spare{display:block;min-width:0;background:transparent;}
 .upper-shell.grid-rail-integrated .grid-rail-head{background:transparent;}
 .upper-shell.grid-rail-integrated .grid-rail-scroll-spare{background:transparent;}
-.upper-shell.grid-rail-integrated::before{
- content:"";position:absolute;inset:0;z-index:28;pointer-events:none;
- background-image:
-  linear-gradient(var(--grid-rail-inner),var(--grid-rail-inner)),
-  linear-gradient(var(--grid-rail-edge),var(--grid-rail-edge)),
-  linear-gradient(var(--grid-rail-edge),var(--grid-rail-edge));
- background-repeat:no-repeat;
- background-size:1px 100%,2px 100%,2px 100%;
- background-position:
-  calc(var(--left) - 1px) 0,
-  calc(var(--left) + var(--grid-rail-width) - 2px) 0,
-  calc(100% - var(--right) - var(--scrollbar-space,0px)) 0;
-}
+
 /* W grafie uchwyt panelu działa na zewnętrznej krawędzi szyny; w siatce tak samo. */
 .upper-shell.grid-rail-integrated .panel-resizer-left{left:calc(var(--left) + var(--grid-rail-width));}
 .grid-chapter-rail{position:relative;align-self:stretch;min-height:100%;background:transparent;z-index:7;pointer-events:none;}
@@ -2262,14 +2274,14 @@ html[data-theme="light"] .grid-rail-add{color:#4579a9;}
 .grid-rail-preview{
  display:none;position:absolute;left:0;right:0;
  height:var(--chapter-insert-gap,18px);box-sizing:border-box;
- background:color-mix(in srgb,var(--dm-board-between-fill) 88%,#829bc7);
- pointer-events:none;z-index:29;border:0;border-block:var(--dm-border-width-thin) dashed #94b2d9;box-shadow:none;
+ background:var(--dm-board-insert-fill);
+ pointer-events:none;z-index:var(--dm-board-insert-layer);border:0;border-block:var(--dm-border-width-thin) dashed var(--dm-board-insert-edge);box-shadow:none;
 }
-html[data-theme="light"] .grid-rail-preview{background:color-mix(in srgb,var(--dm-board-between-fill) 88%,#7593bc);border-block-color:#607fa7;}
+
 /* The preview crosses the rail and its vertical separators. Keep only the
    existing hovered action glyph above it; never add a central glyph. */
 .grid-chapter-rail:has(.grid-rail-add.is-hovered){z-index:auto;}
-.grid-rail-integrated :is(.grid-rail-add,.grid-empty-gap-plus).is-hovered{position:relative;z-index:30;}
+.grid-rail-integrated :is(.grid-rail-add,.grid-empty-gap-plus).is-hovered{position:relative;z-index:var(--dm-board-insert-action-layer);}
 .grid-rail-integrated .grid-rail-add.is-hovered{position:absolute;}
 .grid-rail-preview.is-visible{display:block;}
 /* Właścicielem szyny jest osobna kolumna. Dawne pseudo-paski i przyciski w rzędach są wyłączone. */
@@ -2408,8 +2420,9 @@ html[data-theme="light"] .graph-board .graph-node.graph-nav-arrival > .tile{
 /* prowadnice pełnej SIATKI jak w GRAFIE.
    Poprzednio poziomy odstęp był poprawny, ale pionowe kreski stawały
    2px od krawędzi następnego wątku zamiast w połowie 24-pikselowej przerwy. */
+.graph-track-divider,
 .app:not(.graph-mode-active) .chapter-middle .board-shift:not(.compact-board) .thread-guide{
- background:repeating-linear-gradient(to bottom,var(--dm-guide-color) 0 1px,transparent 1px var(--graph-node-gap));
+ width:var(--dm-board-guide-width);background:var(--dm-board-guide-pattern);
 }
 /* Tak jak GRAF: nad nagłówkami wątków nie pokazujemy pionowych prowadnic. */
 .app:not(.graph-mode-active) .head-shift .thread-guides{display:none;}
@@ -2532,34 +2545,17 @@ html[data-theme="dark"] .toolbar-menu-heading{color:#a9bdd4;}
 /* czytelna różnica obszaru rozdziału i obszaru poza nim.
    Zamiast linii na planszy korzystamy wyłącznie z dwóch stałych kolorów tła.
    Oddzielna reguła is-drop-target zachowuje priorytet (background: !important). */
-html[data-theme="dark"]{
-  --dm-board-chapter-fill:#213349;
-  --dm-board-between-fill:#121d2c;
-}
 
-.graph-mode-active .graph-board .graph-chapter-layers > .graph-chapter-band:not(.graph-chapter-gap){
-  background:var(--dm-board-chapter-fill);
-}
-.graph-mode-active .graph-board .graph-chapter-layers > .graph-chapter-band.graph-chapter-gap{
-  background:var(--dm-board-between-fill);
-}
 
 /* widoczne zaznaczenie nie zmienia informacyjnej ramki 1 px.
    Osobny zewnętrzny pierścień jest wspólny dla SIATKI i GRAFU,
    także dla numerowanych wyborów podczas łączenia wydarzeń. */
-:root{
- --dm-tile-selection-ring:#246a9c;
- --dm-tile-selection-glow:rgba(36,106,156,.24);
-}
-html[data-theme="dark"]{
- --dm-tile-selection-ring:#d7f2ff;
- --dm-tile-selection-glow:rgba(102,193,242,.27);
-}
+
 .app .tile.selected,
 .app .graph-node:not(.graph-nav-arrival):not(.graph-conflict-node):is(.graph-choice-one,.graph-choice-two,.graph-choice-more) .tile{
- outline:3px solid var(--dm-tile-selection-ring)!important;
- outline-offset:2px;
- box-shadow:0 0 0 6px var(--dm-tile-selection-glow)!important;
+ outline:var(--dm-tile-selection-width) solid var(--dm-tile-selection-ring)!important;
+ outline-offset:var(--dm-tile-selection-offset);
+ box-shadow:0 0 0 var(--dm-tile-selection-glow-width) var(--dm-tile-selection-glow)!important;
 }
 
 /* Edytowany kafelek jest kotwicą kamery. Zapobiega podwójnej korekcie scrolla
@@ -2576,12 +2572,10 @@ html .app :is(button,input,textarea,select,[tabindex]):focus-visible{
 
 /* Granica podsumowania pozostaje widoczna również bez podziału na rozdziały. */
 .graph-mode-active .upper-shell:not(.graph-rail-integrated)::before{
- content:"";position:absolute;inset:0;z-index:28;pointer-events:none;
- background:linear-gradient(#58718e,#58718e) calc(100% - var(--right) - var(--scrollbar-space)) 0 / 2px 100% no-repeat;
+ content:"";position:absolute;inset:0;z-index:var(--dm-board-frame-layer);pointer-events:none;
+ background:linear-gradient(var(--dm-board-frame-color),var(--dm-board-frame-color)) calc(100% - var(--right) - var(--scrollbar-space)) 0 / var(--dm-board-frame-width) 100% no-repeat;
 }
-html[data-theme="light"] .graph-mode-active .upper-shell:not(.graph-rail-integrated)::before{
- background-image:linear-gradient(#8da1b9,#8da1b9);
-}
+
 /* Pełne tło pustego wątku pozostaje pod połączeniami. Osobna warstwa
    podpisu jest nad nimi; maska dotyczy wyłącznie dodatkowej podkładki. */
 :is(.graph-board,.grid-empty-lane-labels) .empty-lane-label-layer{
@@ -2727,21 +2721,19 @@ html[data-theme="light"] .dock-mini-title{color:#374f68;}
 
 /* v2.1.20: jasna plansza o neutralnym tle i czytelniejszych kolorach wątków.
    Wyłącznie motyw jasny; maska nazwy GRAFU używa identycznej barwy jak pas. */
-html[data-theme="light"]{
- --dm-light-board:#c2c2c2;
- --dm-light-lane-base:#ffffff;
- --dm-light-side:#b8b8b8;
- --dm-light-description:#c2c2c2;
-}
+
 html[data-theme="light"] .app,
 html[data-theme="light"] .upper-scroll,
 html[data-theme="light"] .chapter-middle,
 html[data-theme="light"] .graph-board{background:var(--dm-light-board);}
-html[data-theme="light"] :is(.chapter-left,.chapter-right), html[data-theme="light"] .upper-head > :is(.panel-cap.left,.panel-cap.right){background:var(--dm-light-side);}
-html[data-theme="light"] .chapter-left .chapter-desc,
-html[data-theme="light"] .graph-mode-active .graph-project :is(.graph-chapter-inspector,.graph-chapter-side-left) .chapter-desc{background:var(--dm-light-description);}
-html[data-theme="light"] .chapter-left .chapter-desc:is(:hover,:focus),
-html[data-theme="light"] .graph-mode-active .graph-project :is(.graph-chapter-inspector,.graph-chapter-side-left) .chapter-desc:is(:hover,:focus){background:#cecece;}
+html[data-theme="light"] :is(.chapter-left,.chapter-right), html[data-theme="light"] .upper-head > :is(.panel-cap.left,.panel-cap.right){background:var(--dm-board-panel-fill);}
+/* The field is shared; its layout/height is still owned by the model. */
+html[data-theme] .chapter-left .chapter-desc{
+ background:var(--dm-board-description-fill);color:var(--dm-board-description-text);border-color:transparent;
+}
+html[data-theme] .chapter-left .chapter-desc:is(:hover,:focus){
+ background:var(--dm-board-description-hover-fill);border-color:var(--dm-board-description-hover-border);
+}
 html[data-theme="light"] .upper-head{background:#d0d0d0;}
 html[data-theme="light"] .track-head,
 html[data-theme="light"] .flip-title,
@@ -2757,39 +2749,28 @@ html[data-theme="light"] .graph-board .empty-lane-label-layer{--empty-label-colo
 html[data-theme="light"] .tile{
  background:var(--dm-light-tile-fill);
 }
-html[data-theme="light"]{
- --dm-board-chapter-fill:#bababa;
- --dm-board-between-fill:var(--dm-light-board);
-}
+
 html[data-theme="light"] .graph-node > .qa-tile-index, html[data-theme="light"] .tile > .grid-tile-index{background:var(--dm-light-tile-fill);}
 
 /* Scrollbary korzystają z natywnego guttera; szyna rozdziałów ma szerokość podglądu wstawienia. */
-:root{--dm-scroll-track:#b8b8b8;--dm-scroll-thumb:#737373;}
-html[data-theme="dark"]{--dm-scroll-track:#1b2a3b;--dm-scroll-thumb:#61748d;}
+
 html .app :is(.upper-scroll,.h-rail,.dock-scroll){scrollbar-width:auto;scrollbar-color:var(--dm-scroll-thumb) var(--dm-scroll-track);}
 /* W silnikach, które nie obsługują scrollbar-color, te same kolory na obu osiach. */
 html .app :is(.upper-scroll,.h-rail,.dock-scroll)::-webkit-scrollbar{width:auto;height:auto;background:var(--dm-scroll-track);}
 html .app :is(.upper-scroll,.h-rail,.dock-scroll)::-webkit-scrollbar-track{background:var(--dm-scroll-track);}
 html .app :is(.upper-scroll,.h-rail,.dock-scroll)::-webkit-scrollbar-thumb{background:var(--dm-scroll-thumb);border-radius:999px;border:0;}
-.h-rail-grid{height:calc(var(--dm-scrollbar-size) + 1px);min-height:calc(var(--dm-scrollbar-size) + 1px);max-height:calc(var(--dm-scrollbar-size) + 1px);}
+.h-rail-grid{height:calc(var(--dm-scrollbar-size) + var(--dm-border-width-thin));min-height:calc(var(--dm-scrollbar-size) + var(--dm-border-width-thin));max-height:calc(var(--dm-scrollbar-size) + var(--dm-border-width-thin));}
 .h-rail-wrap,.h-rail{height:var(--dm-scrollbar-size);min-height:var(--dm-scrollbar-size);background:var(--dm-scroll-track);}
 html .h-rail-wrap .h-rail-arrow{width:var(--dm-scrollbar-size);height:var(--dm-scrollbar-size);background:var(--dm-scroll-track);color:var(--dm-scroll-thumb);}
 .h-rail-wrap .h-rail-arrow svg{width:73%;height:73%;}
 html .h-rail-wrap .h-rail-arrow:disabled{opacity:.55;}
-html .upper-shell.graph-rail-integrated :is(.graph-rail-head,.graph-rail-scroll-spare,.graph-chapter-rail,.graph-chapter-banner-rail),
-html .upper-shell.grid-rail-integrated :is(.grid-rail-head,.grid-rail-scroll-spare,.grid-chapter-rail){background:var(--dm-scroll-track);}
-/* Trzy jednolite separatory: obie krawędzie szyny i panel podsumowania.
-   Warstwa dekoracyjna nie zmienia geometrii ani obszaru kliknięć. */
+/* One continuous board frame; layout adapters provide the active rail width. */
 html .upper-shell:is(.graph-rail-integrated,.grid-rail-integrated)::before{
- --dm-panel-edge:var(--graph-frame-edge,var(--grid-rail-edge));
- background-image:linear-gradient(var(--dm-panel-edge),var(--dm-panel-edge)),linear-gradient(var(--dm-panel-edge),var(--dm-panel-edge)),linear-gradient(var(--dm-panel-edge),var(--dm-panel-edge));
- background-size:2px 100%,2px 100%,2px 100%;
-}
-html .upper-shell.graph-rail-integrated::before{
- background-position:calc(var(--left) - 2px) 0,calc(var(--left) + var(--graph-rail-width) - 2px) 0,calc(100% - var(--right) - var(--scrollbar-space,0px)) 0;
-}
-html .upper-shell.grid-rail-integrated::before{
- background-position:calc(var(--left) - 2px) 0,calc(var(--left) + var(--grid-rail-width) - 2px) 0,calc(100% - var(--right) - var(--scrollbar-space,0px)) 0;
+ content:"";position:absolute;inset:0;z-index:var(--dm-board-frame-layer);pointer-events:none;
+ background-image:linear-gradient(var(--dm-board-frame-color),var(--dm-board-frame-color)),linear-gradient(var(--dm-board-frame-color),var(--dm-board-frame-color)),linear-gradient(var(--dm-board-frame-color),var(--dm-board-frame-color));
+ background-repeat:no-repeat;
+ background-size:var(--dm-board-frame-width) 100%,var(--dm-board-frame-width) 100%,var(--dm-board-frame-width) 100%;
+ background-position:calc(var(--left) - var(--dm-board-frame-width)) 0,calc(var(--left) + var(--dm-board-active-rail-width) - var(--dm-board-frame-width)) 0,calc(100% - var(--right) - var(--scrollbar-space,0px)) 0;
 }
 html .upper-shell.graph-rail-integrated :is(.graph-rail-boundary-add,.graph-rail-selection button),html .upper-shell.grid-rail-integrated .grid-rail-add{width:var(--dm-rail-width);min-width:0;max-width:100%;color:var(--dm-scroll-thumb);}
 html .upper-shell.graph-rail-integrated .graph-rail-selection{left:0;right:0;}
@@ -2800,8 +2781,7 @@ html .h-rail-grid{background:var(--dm-scroll-track);}
 
 
 /* Wysoki priorytet jest konieczny dla szyny GRAFU (starsze reguły tła). */
-html[data-theme] .upper-shell.graph-rail-integrated :is(.graph-rail-head,.graph-rail-scroll-spare,.graph-chapter-rail,.graph-chapter-banner-rail),
-html[data-theme] .upper-shell.grid-rail-integrated :is(.grid-rail-head,.grid-rail-scroll-spare,.grid-chapter-rail){background:var(--dm-scroll-track);}
+html[data-theme] .upper-shell:is(.graph-rail-integrated,.grid-rail-integrated) :is(.graph-rail-head,.graph-rail-scroll-spare,.graph-chapter-rail,.graph-chapter-banner-rail,.grid-rail-head,.grid-rail-scroll-spare,.grid-chapter-rail){background:var(--dm-board-rail-fill);}
 html[data-theme="light"] .dock{background:var(--dm-light-board);--dock-header-bg:#b8b8b8;border-top-color:#999;}
 
 /* Natywny suwak potrzebuje miejsca na zawartość powyżej korytka.
@@ -3325,10 +3305,14 @@ html[data-theme=light] .dm-migration-dialog{background:#f7f9fc;color:#24364a;col
 @media(max-width:540px){.dm-migration-type-comparison{gap:5px;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr)}.dm-migration-type-example{padding:5px}.dm-migration-type-arrow{font-size:18px}}
 
 /* SIATKA: chapter bands share the GRAF palette; controls stay in the description column. */
-.app:not(.graph-mode-active) .grid-chapter-zone{grid-template-rows:minmax(0,1fr);background:var(--dm-board-chapter-fill);flex-grow:0}
-.app:not(.graph-mode-active) .grid-chapter-zone.migration-gap{background:var(--dm-board-between-fill)}
-html[data-theme] .app:not(.graph-mode-active) .grid-chapter-zone>.chapter-middle{background:var(--dm-board-chapter-fill)}
-html[data-theme] .app:not(.graph-mode-active) .grid-chapter-zone.migration-gap>.chapter-middle{background:var(--dm-board-between-fill)}
+/* Same section surface, regardless of geometry provider. Gold migration
+   decorations and graph drop feedback remain separate semantic states. */
+.app:not(.graph-mode-active) .grid-chapter-zone{grid-template-rows:minmax(0,1fr);flex-grow:0}
+html[data-theme] .app :is(.grid-chapter-zone,.graph-chapter-band){
+ --dm-section-fill:var(--dm-board-chapter-fill);background:var(--dm-section-fill);
+}
+html[data-theme] .app :is(.grid-chapter-zone.migration-gap,.graph-chapter-band.graph-chapter-gap){--dm-section-fill:var(--dm-board-between-fill)}
+html[data-theme] .app:not(.graph-mode-active) .grid-chapter-zone>.chapter-middle{background:var(--dm-section-fill)}
 .app:not(.graph-mode-active) .grid-chapter-zone>:is(.chapter-left,.chapter-middle,.chapter-right,.grid-chapter-rail){grid-row:1;min-height:0}
 .app:not(.graph-mode-active) .grid-chapter-zone>.chapter-left{display:flex;flex-direction:column;gap:6px;padding:8px 9px;min-width:0}
 .app:not(.graph-mode-active) .grid-chapter-zone .chapter-bar{display:flex;flex-direction:column;gap:3px;min-height:0;background:transparent;border:0;flex:none;border-radius:4px}
@@ -3364,7 +3348,7 @@ html[data-theme] .app:not(.graph-mode-active) .grid-chapter-zone.migration-gap>.
 .app:not(.graph-mode-active) .upper-shell.left-collapsed .grid-chapter-zone .grid-chapter-menu{display:none}
 
 /* Empty interchapter spaces occupy only the boundary action; data remains intact. */
-.app:not(.graph-mode-active) .grid-chapter-zone.migration-gap-empty:not(.dm-gap-expanded){grid-template-rows:18px;min-height:0;height:19px;flex:0 0 19px;position:relative}
+.app:not(.graph-mode-active) .grid-chapter-zone.migration-gap-empty:not(.dm-gap-expanded){grid-template-rows:var(--chapter-insert-gap);min-height:0;height:calc(var(--chapter-insert-gap) + var(--dm-border-width-thin));flex:0 0 calc(var(--chapter-insert-gap) + var(--dm-border-width-thin));position:relative}
 .app:not(.graph-mode-active) .grid-chapter-zone.migration-gap-empty:not(.dm-gap-expanded)>:is(.chapter-left,.chapter-middle,.chapter-right,.grid-chapter-rail){display:none!important}
 .grid-empty-gap-plus{grid-column:1;grid-row:1;justify-self:end;align-self:center;display:grid;place-items:center;width:18px;height:18px;padding:0;border:0;background:transparent;color:var(--dm-scroll-thumb);cursor:pointer;border-radius:3px}
 .grid-rail-integrated .grid-empty-gap-plus{grid-column:2;justify-self:center}
@@ -3380,7 +3364,7 @@ html[data-theme] .app:not(.graph-mode-active) .grid-chapter-zone.migration-gap>.
 
 .grid-empty-lane-bridge{display:none;grid-column:3;grid-row:1;position:relative;overflow:hidden;pointer-events:none;z-index:1}
 /* Cover the section border only inside empty tracks; preserve all drop targets. */
-.grid-rail-integrated .grid-chapter-zone>.grid-empty-lane-bridge{display:block;align-self:start;height:1px;margin-block-start:-1px}
+.grid-rail-integrated .grid-chapter-zone>.grid-empty-lane-bridge{display:block;align-self:start;height:var(--dm-border-width-thin);margin-block-start:calc(-1 * var(--dm-border-width-thin))}
 .grid-rail-integrated .grid-chapter-zone:is(.is-collapsed,.migration-gap-empty:not(.dm-gap-expanded))>.grid-empty-lane-bridge{align-self:stretch;height:auto}
 .grid-empty-lane-bridge-shift{position:absolute;inset:0;pointer-events:none}
 .grid-empty-lane-bridge .empty-lane{border:0;border-radius:0;pointer-events:none}
@@ -3398,10 +3382,10 @@ html[data-theme] .app:not(.graph-mode-active) .grid-chapter-zone.migration-gap>.
 .app:not(.graph-mode-active) .grid-rail-integrated:not(.right-collapsed) .grid-chapter-zone:not(.is-collapsed)>.chapter-right{margin-block:8px}
 
 /* Common action glyph geometry, with context-specific button sizes. */
-html[data-theme] svg.dm-action-icon{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex:none}
-html[data-theme] .upper-shell :is(.grid-empty-gap-plus,.grid-rail-add,.graph-rail-boundary-add,.graph-rail-selection button) svg.dm-action-icon{display:block;width:13px;height:13px;max-height:var(--dm-rail-width);stroke-width:2}
+html[data-theme] svg.dm-action-icon{fill:none;stroke:currentColor;stroke-width:var(--dm-action-icon-stroke);stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex:none}
+html[data-theme] .upper-shell :is(.grid-empty-gap-plus,.grid-rail-add,.graph-rail-boundary-add,.graph-rail-selection button) svg.dm-action-icon{display:block;width:var(--dm-board-rail-icon-size);height:var(--dm-board-rail-icon-size);max-height:var(--dm-rail-width);stroke-width:var(--dm-action-icon-stroke)}
 html[data-theme] .upper-shell.grid-rail-integrated .grid-empty-gap-plus{width:var(--dm-rail-width);min-width:0;max-width:100%}
-html[data-theme] .upper-shell:is(.grid-rail-integrated,.graph-rail-integrated) :is(.grid-empty-gap-plus,.grid-rail-add,.graph-rail-boundary-add,.graph-rail-selection button){color:var(--dm-scroll-thumb)}
+html[data-theme] .upper-shell:is(.grid-rail-integrated,.graph-rail-integrated) :is(.grid-empty-gap-plus,.grid-rail-add,.graph-rail-boundary-add,.graph-rail-selection button){color:var(--dm-board-rail-action-color)}
 .context-menu button>.dm-action-icon,.graph-track-picker-create>.dm-action-icon{display:inline-block;width:16px;height:16px;vertical-align:middle;margin-inline-end:3px}
 
 /* Explicit SIATKA camera owns scroll correction, not native scroll anchoring. */
@@ -3631,7 +3615,7 @@ const GRAPH_LAYOUT_POLICY=Object.freeze({
  relationSlackWeight:1.25,wireSlackWeight:.09,
  compactIterations:65,compactStepThresholdPx:.015,compactCurrentWeight:.25,compactTargetWeight:.75
 });
-const APP_VERSION='3.2.31';
+const APP_VERSION='3.2.32';
 // Preferencje powiadomień: globalne dla obu projektów, niezależne od historii i JSON.
 const NOTIFICATION_KEY='drabinka-master-2-notifications';
 const NOTIFICATION_GROUPS=[
