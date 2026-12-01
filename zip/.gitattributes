@@ -1,0 +1,3 @@
+# Byte-reproducible UTF-8 sources and distributed HTML across checkout platforms.
+src/** text eol=lf
+app/Drabinka_Master.html text eol=lf

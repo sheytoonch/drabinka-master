@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const src=readFileSync(new URL('../src/js/07-validation-storage.js',import.meta.url),'utf8');
+const {validProjectTimer:valid,sameProjectTimer:same,mergeProjectTimer:merge}=new Function(src.split('// DM_SHARED_TIMER_BEGIN\n')[1].split('// DM_SHARED_TIMER_END')[0]+'\nreturn {validProjectTimer,sameProjectTimer,mergeProjectTimer}')();
+const t=(a,b,id='P')=>({projectId:id,activeTimeMs:a,totalTimeMs:b});
+test('STIM-01 monotonic max, not sum',()=>{const p=t(1000,2000);merge(p,t(3000,5000),t(3000,5000),t(2000,7000));assert.deepEqual(p,t(3000,7000));});
+test('STIM-02 project identity',()=>{const p=t(1000,2000);merge(p,t(5000,6000,'Q'));assert.deepEqual(p,t(1000,2000));});
+test('STIM-03 invalid records do not contaminate counters',()=>{const p=t(1,2);for(const r of [null,{},t(8,3),t(-1,9),t(2,Infinity),t(4.5,6),t('8',9),t(1,Number.MAX_SAFE_INTEGER+1)]){assert.equal(valid(r),false);merge(p,r)}assert.deepEqual(p,t(1,2));});
+test('STIM-04 unchanged record ignores timestamp',()=>{assert.equal(same(t(5,10),{...t(5,10),updatedAt:99}),true);assert.equal(same(t(5,10),t(6,10)),false);assert.equal(same(t(5,10),t(5,10,'Q')),false);assert.equal(same(t(5,10),null),false);});
+test('STIM-05 merge preserves content and does not mutate inputs',()=>{const p={...t(5,10),projectName:'A',events:{x:{text:'abc'}}},r=t(10,20);merge(p,r);assert.deepEqual(p,{...t(10,20),projectName:'A',events:{x:{text:'abc'}}});assert.deepEqual(r,t(10,20));});

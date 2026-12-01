@@ -1,0 +1,5 @@
+import {test} from '../scripts/test-api.mjs';import assert from 'node:assert/strict';import {validNoteImageSrc} from '../generated/notes.mjs';
+function png(w,h,n=24){const b=Buffer.alloc(n);Buffer.from([137,80,78,71,13,10,26,10]).copy(b);b.writeUInt32BE(w,16);b.writeUInt32BE(h,20);return 'data:image/png;base64,'+b.toString('base64')}
+for(const [w,h] of [[1,1],[959,960],[960,959],[960,960],[961,960],[960,961]])test(`IM PNG dimensions ${w}x${h}`,()=>assert.equal(validNoteImageSrc(png(w,h)),w<=960&&h<=960));
+for(const n of [40959,40960,40961])test('IM byte limit '+n,()=>assert.equal(validNoteImageSrc(png(1,1,n)),n<=40960));
+for(const [name,value] of [['null',null],['number',42],['HTTP','https://example.com/x.png'],['SVG','data:image/svg+xml;base64,PHN2Zz4='],['bad header','data:image/png;base64,'+Buffer.alloc(24).toString('base64')],['truncated','data:image/png;base64,iVBORw0KGgo='],['base64','data:image/png;base64,@@@@'],['wrong mime',png(1,1).replace('png','jpeg')]])test('IM rejects '+name,()=>assert.equal(validNoteImageSrc(value),false));

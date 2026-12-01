@@ -1,0 +1,32 @@
+{
+  "css": [
+    "css/00-design-tokens.css",
+    "css/01-foundation-grid.css",
+    "css/02-typography-tools-documents.css",
+    "css/03-export-interaction-filters.css",
+    "css/04-footer-panels-tools.css",
+    "css/05-graph-geometry-relations.css",
+    "css/06-project-type-minimaps.css",
+    "css/07-storage-tutorial-presentation.css",
+    "css/08-ratings-view-settings.css",
+    "css/09-analytics-goals.css",
+    "css/10-tokens-final-overrides.css"
+  ],
+  "fixture": "fixtures/feniks.json",
+  "js": [
+    "js/00-prelude.js",
+    "js/01-core.js",
+    "js/02-validation.js",
+    "js/03-history-codec.js",
+    "js/04-core-state.js",
+    "js/05-history-state.js",
+    "js/06-storage-state.js",
+    "js/07-validation-storage.js",
+    "js/08-motion-camera.js",
+    "js/09-graph-solver.js",
+    "js/10-graph-layout.js",
+    "js/11-tutorial.js",
+    "js/12-ui-render.js",
+    "js/13-bootstrap.js"
+  ]
+}

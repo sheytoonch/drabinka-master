@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const src=readFileSync('src/js/00-prelude.js','utf8');
+const {dmActionIcon,dmAIcon}=new Function(src.split('// DM_ACTION_ICONS_BEGIN')[1].split('// DM_ACTION_ICONS_END')[0]+';return {dmActionIcon,dmAIcon}')();
+test('plus, minus and close share SVG geometry, stroke and accessibility',()=>{for(const kind of ['plus','minus','close']){const icon=dmActionIcon(kind);assert.match(icon,/viewBox="0 0 24 24"/);assert.doesNotMatch(icon,/stroke-width="[0-9.]+"/);assert.match(icon,/class="dm-action-icon"/);assert.match(icon,/aria-hidden="true" focusable="false"/);assert.doesNotMatch(icon,/undefined/)}assert.equal(dmAIcon('close'),dmActionIcon('close'));assert.notEqual(dmActionIcon('plus'),dmActionIcon('minus'));});
+test('all rail, track and category plus aliases use the shared icon',()=>{for(const name of ['RAIL','TRACK','TAG'])assert.ok(src.includes(`const DM_${name}_PLUS_SVG=dmActionIcon('plus');`));});

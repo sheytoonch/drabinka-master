@@ -1,0 +1,256 @@
+/* === B06 Typ projektu, minimapy i interakcje planszy === */
+/* typ projektu jest jawny; ikona w pasku otwiera DRUGI niezależny projekt. */
+@media(max-width:1080px){
+ .toolbar{grid-template-columns:max-content minmax(0,1fr) max-content}
+ .toolbar > .project-name{width:100%;max-width:100%;min-width:0}
+}
+
+
+
+/* Minimapa: wspólny panel, przyciski i nawigacja obu plansz. */
+#plot-app > .graph-navigator{
+ position:fixed;z-index:var(--dm-z-global-floating);left:50%;top:50%;right:auto;bottom:auto;
+ transform:translate(-50%,-50%);display:flex;isolation:isolate;
+ width:var(--dm-mini-window-width);height:var(--dm-mini-window-height);min-width:var(--dm-mini-window-min-width);min-height:var(--dm-mini-window-min-height);
+ max-width:calc(100vw - 2 * var(--dm-mini-window-screen-margin));max-height:calc(100vh - 2 * var(--dm-mini-window-screen-margin));
+ box-sizing:border-box;border-radius:var(--dm-radius-panel);
+ padding:var(--dm-space-tight);background:var(--dm-ui-surface);box-shadow:var(--dm-shadow-raised);
+ overflow:hidden;resize:none;pointer-events:auto;touch-action:none;user-select:none;cursor:grab;
+}
+.graph-navigator[hidden]{display:none!important;}
+.graph-navigator.is-dragging{cursor:grabbing;}
+.graph-nav-close{position:absolute;z-index:var(--dm-z-local-5);right:var(--dm-space-tight);top:var(--dm-space-tight);
+ display:grid;place-items:center;padding:0;width:var(--dm-icon-standard);height:var(--dm-icon-standard);border-radius:var(--dm-radius-control);
+ color:var(--dm-ui-text);font:var(--dm-font-weight-regular) var(--dm-icon-size)/var(--dm-line-icon) var(--dm-font-family-ui);
+ background:var(--dm-button-surface);border:var(--dm-border-width-thin) solid var(--dm-button-border);cursor:pointer;}
+.graph-nav-close:hover,.graph-nav-close:focus-visible{background:var(--dm-button-hover);outline:var(--dm-unit) solid var(--dm-ui-focus);}
+.graph-nav-canvas{height:100%;width:100%;display:flex;align-items:center;justify-content:center;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--dm-color-frame-dark) transparent;overscroll-behavior:contain;}
+.graph-nav-diagram{position:relative;width:var(--dm-mini-graph-min-width);min-width:var(--dm-mini-graph-min-width);margin:auto;transform-origin:top left;}
+.graph-nav-lines{position:absolute;top:0;left:0;overflow:visible;pointer-events:none;}
+.graph-nav-line{fill:none;stroke:var(--dm-ui-border);stroke-linejoin:round;stroke-width:var(--dm-border-width-thin);opacity:var(--dm-intensity-high);}
+.graph-nav-line.local{stroke-dasharray:var(--dm-border-width-strong) var(--dm-border-width-strong);}
+.graph-nav-mini-node{position:absolute;box-sizing:border-box;appearance:none;padding:0;overflow:hidden;cursor:pointer;touch-action:manipulation;
+ border-radius:0;box-shadow:none;
+ transition:background var(--dm-motion-hover-duration) var(--dm-motion-easing-ui),border-color var(--dm-motion-hover-duration) var(--dm-motion-easing-ui);}
+.graph-nav-mini-node:hover,.graph-nav-mini-node:focus-visible{filter:brightness(var(--dm-interaction-tone));outline:var(--dm-border-width-strong) solid var(--dm-ui-focus);outline-offset:var(--dm-border-width-thin);}
+.graph-nav-mini-node.is-primary{outline:var(--dm-unit) solid var(--dm-ui-border);outline-offset:var(--dm-unit);}
+.graph-nav-mini-node.is-viewed:not(.is-primary){outline:var(--dm-unit) dashed var(--dm-ui-border);outline-offset:var(--dm-unit);}
+.graph-nav-empty-diagram{height:var(--dm-mini-graph-min-height);}
+.graph-nav-mini-node,.graph-nav-placeholder{width:var(--dm-mini-node-width);height:var(--dm-mini-node-height);border:var(--dm-border-width-thin) solid var(--dm-ui-border);background:var(--dm-ui-surface);}
+.graph-nav-placeholder{box-sizing:border-box;position:absolute;left:calc((var(--dm-mini-graph-min-width) - var(--dm-mini-node-width)) / 2);top:calc((var(--dm-mini-graph-min-height) - var(--dm-mini-node-height)) / 2);border-radius:var(--dm-radius-control);}
+
+/* Wspólne oznaczenie celu, niezależne od zaznaczenia źródła. GRAF ma
+   dodatkową warstwę i podpis, ponieważ dysponuje kontenerem węzła. */
+.graph-board .graph-node:has(> .tile.is-navigation-target){z-index:var(--dm-z-local-5)!important;}
+.tile.is-navigation-target{
+ outline:var(--dm-border-width-strong) solid var(--dm-ui-highlight-edge)!important;outline-offset:var(--dm-border-width-thin)!important;
+ box-shadow:0 0 0 var(--dm-arrival-ring) color-mix(in srgb,var(--dm-ui-highlight-edge) calc(var(--dm-intensity-low) * 100%),transparent),0 0 var(--dm-arrival-halo) color-mix(in srgb,var(--dm-ui-highlight-edge) calc(var(--dm-intensity-medium) * 100%),transparent);
+}
+.graph-board .graph-node:has(> .tile.is-navigation-target)::before{
+ content:"CEL NAWIGACJI";position:absolute;left:50%;bottom:calc(100% + var(--dm-arrival-caption-gap));
+ transform:translateX(-50%);display:block;white-space:nowrap;pointer-events:none;
+ background:var(--dm-ui-highlight-fill);color:var(--dm-ui-text);font:var(--dm-font-weight-bold) var(--dm-font-size-small)/var(--dm-line-compact) var(--dm-font-family-ui);
+ letter-spacing:normal;padding:var(--dm-space-tight) var(--dm-space-standard);border:var(--dm-border-width-thin) solid var(--dm-ui-highlight-edge);
+ border-radius:var(--dm-radius-control);box-shadow:var(--dm-shadow-raised);z-index:var(--dm-z-local-5);
+}
+@keyframes dmNavigatorArrive{
+ 0%{box-shadow:0 0 0 var(--dm-border-width-strong) color-mix(in srgb,var(--dm-ui-highlight-edge) calc(var(--dm-intensity-medium) * 100%),transparent),0 0 0 var(--dm-arrival-halo) color-mix(in srgb,var(--dm-ui-highlight-edge) calc(var(--dm-intensity-moderate) * 100%),transparent)}
+ 45%{box-shadow:0 0 0 var(--dm-arrival-pulse-ring) color-mix(in srgb,var(--dm-ui-highlight-edge) calc(var(--dm-intensity-moderate) * 100%),transparent),0 0 0 var(--dm-arrival-pulse-halo) transparent}
+}
+.tile.is-navigation-target.is-nav-arriving{animation:dmNavigatorArrive var(--dm-motion-arrival-duration) var(--dm-motion-easing-ui) 1;}
+@media(prefers-reduced-motion:reduce){
+ .tile.is-navigation-target.is-nav-arriving{animation:none!important;}
+}
+
+/* pełna SIATKA: między wątkami dokładnie 24 px, jak w GRAFIE.
+   Jeden odstęp dla nagłówków, pól, przerw, pustych wątków i prowadnic.
+   Widok kompaktowy i jego własna geometria pozostają bez zmian. */
+.app:not(.graph-mode-active) .head-shift .track-strip{gap:var(--dm-track-gap);}
+.app:not(.graph-mode-active) .chapter-middle .board-shift:not(.compact-board) > :is(.moment,.gaprow){gap:var(--dm-track-gap);}
+
+/* kolor tła każdego pasa rozdziału musi dochodzić do obu
+   krawędzi widocznego obszaru GRAFU, także po przewinięciu poza wątki.
+   Pas nadal jest przypisany do swojego rozdziału; dodatkowa szerokość
+   to wyłącznie tło, nie fikcyjne kolumny ani nowe miejsca upuszczania. */
+.graph-mode-active .graph-board .graph-chapter-layers > .graph-chapter-band{
+ left:-100vw;
+ right:-100vw;
+}
+
+/* wyszukiwarka notatek i encyklopedii jest zawsze widocznym paskiem. */
+.notes-widget .notes-searchbar{display:flex;flex-wrap:nowrap;min-height:calc(var(--dm-icon-button-size) + 2 * var(--dm-space-standard));align-items:center;gap:var(--dm-space-tight);padding:var(--dm-space-standard) var(--dm-space-standard);}
+.notes-widget .notes-search-input{flex:1 1 auto;flex-basis:auto;min-width:0;}
+.notes-widget .notes-search-count{font-variant-numeric:tabular-nums;}
+.notes-widget .notes-search-nav{width:var(--dm-icon-button-size);min-width:var(--dm-icon-button-size);height:var(--dm-icon-button-size);min-height:var(--dm-icon-button-size);flex:0 0 var(--dm-icon-button-size);}
+@media(max-width:620px){.notes-widget .notes-searchbar{flex-wrap:nowrap}.notes-widget .notes-search-input{flex-basis:auto}}
+
+/* naprawianie sprzeczności bez zapisywania niedozwolonego ruchu. */
+.graph-conflict-overlay{position:fixed;inset:0;z-index:var(--dm-z-global-dialog);display:flex;align-items:center;justify-content:center;padding:var(--dm-space-section);background:var(--dm-ui-backdrop);backdrop-filter:blur(var(--dm-unit))}
+.graph-conflict-dialog{width:min(var(--dm-dialog-compact-width),calc(100vw - var(--dm-space-group)));max-height:var(--dm-modal-available-height);display:flex;flex-direction:column;gap:var(--dm-space-section);overflow:auto;background:var(--dm-ui-error-fill);border:var(--dm-border-width-thin) solid var(--dm-ui-error-text);border-radius:var(--dm-radius-panel);padding:var(--dm-space-section) var(--dm-space-section);color:var(--dm-ui-error-text);box-shadow:var(--dm-shadow-raised);font-size:var(--dm-font-size-body);line-height:var(--dm-line-body)}
+.graph-conflict-dialog h2{margin:0;color:var(--dm-ui-error-text);font-size:var(--dm-type-title-size);font-weight:var(--dm-font-weight-bold)}
+.graph-conflict-dialog p{margin:0}
+.graph-conflict-target{border-left:var(--dm-border-width-strong) solid var(--dm-ui-error-text);background:var(--dm-ui-error-fill);padding:var(--dm-space-standard) var(--dm-space-standard);color:var(--dm-ui-error-text);border-radius:var(--dm-radius-control)}
+.graph-conflict-list{display:flex;flex-direction:column;gap:var(--dm-space-standard);flex:0 1 auto;min-height:var(--dm-control-min-height);overflow:auto;padding:var(--dm-space-micro)}
+.graph-conflict-dialog>:not(.graph-conflict-list){flex:none}
+.graph-conflict-choice{display:flex;align-items:center;gap:var(--dm-space-standard);padding:var(--dm-space-standard);border:var(--dm-border-width-thin) solid var(--dm-ui-error-text);border-radius:var(--dm-radius-control);background:var(--dm-ui-error-fill);cursor:pointer}
+.graph-conflict-choice:hover{border-color:var(--dm-ui-error-text);background:var(--dm-ui-error-fill)}
+.graph-conflict-choice input{accent-color:var(--dm-ui-control-on);flex:none;width:var(--dm-checkbox-size);height:var(--dm-checkbox-size)}
+.graph-conflict-status{color:var(--dm-ui-error-text);min-height:calc(var(--dm-font-size-body) * var(--dm-line-body) + 2 * var(--dm-space-micro))}
+.graph-conflict-status.is-valid{color:var(--dm-ui-error-text)}
+.graph-conflict-actions{display:flex;align-items:center;justify-content:flex-end;gap:var(--dm-space-standard);flex-wrap:wrap}
+.graph-conflict-actions button{min-height:var(--dm-control-min-height);border-radius:var(--dm-radius-control);border:var(--dm-border-width-thin) solid var(--dm-ui-error-text);background:var(--dm-ui-error-fill);color:var(--dm-ui-error-text);padding:var(--dm-space-standard) var(--dm-space-section);font-size:var(--dm-font-size-body);font-weight:var(--dm-font-weight-bold)}
+.graph-conflict-actions .graph-conflict-confirm{background:var(--dm-ui-error-fill);border-color:var(--dm-ui-error-text);color:var(--dm-ui-error-text)}
+.graph-conflict-actions button:disabled{opacity:var(--dm-intensity-moderate);cursor:not-allowed}
+.graph-conflict-actions button:focus-visible,.graph-conflict-choice:focus-within{outline:var(--dm-border-width-strong) solid var(--dm-ui-focus);outline-offset:var(--dm-unit)}
+.app.graph-mode-active .graph-node.graph-conflict-node .tile{outline:var(--dm-border-width-strong) solid var(--dm-ui-error-text)!important;outline-offset:var(--dm-border-width-thin)!important;border-color:var(--dm-ui-error-text)!important;box-shadow:0 0 0 var(--dm-arrival-ring) color-mix(in srgb,var(--dm-ui-error-text) calc(var(--dm-intensity-low) * 100%),transparent)!important}
+html[data-theme="light"] .graph-conflict-dialog{background:var(--dm-ui-error-fill);border-color:var(--dm-ui-error-text);color:var(--dm-ui-error-text);box-shadow:var(--dm-shadow-raised)}
+html[data-theme="light"] .graph-conflict-dialog h2{color:var(--dm-ui-error-text)}
+html[data-theme="light"] .graph-conflict-target{color:var(--dm-ui-error-text);background:var(--dm-ui-error-fill)}
+html[data-theme="light"] .graph-conflict-choice{background:var(--dm-ui-error-fill);color:var(--dm-ui-error-text);border-color:var(--dm-ui-error-text)}
+html[data-theme="light"] .graph-conflict-choice:hover{background:var(--dm-ui-error-fill)}
+html[data-theme="light"] .graph-conflict-status{color:var(--dm-ui-error-text)}
+html[data-theme="light"] .graph-conflict-status.is-valid{color:var(--dm-ui-error-text)}
+
+/* podgląd kolejności rozdziałów w SIATCE. Linia wskazuje
+   rzeczywiste miejsce wstawienia, nie miejsce puszczenia kursora. */
+.app:not(.graph-mode-active) .chapter[data-chapter].chapter-reorder-before,
+.app:not(.graph-mode-active) .chapter[data-chapter].chapter-reorder-after{position:relative}
+.app:not(.graph-mode-active) .chapter[data-chapter].chapter-reorder-before::before,
+.app:not(.graph-mode-active) .chapter[data-chapter].chapter-reorder-after::after{
+ content:"";position:absolute;left:0;right:0;height:var(--dm-drag-guide-width);pointer-events:none;
+ z-index:var(--dm-z-local-5);
+}
+.app:not(.graph-mode-active) .chapter[data-chapter].chapter-reorder-before::before{top:0}
+.app:not(.graph-mode-active) .chapter[data-chapter].chapter-reorder-after::after{bottom:0}
+.app:not(.graph-mode-active) .chapter-bar [data-edit],
+.app:not(.graph-mode-active) .chapter-bar input,
+.app:not(.graph-mode-active) .chapter-bar button{cursor:pointer}
+
+
+.dm-grid-drag-ghost{position:fixed;top:0;left:0;z-index:var(--dm-z-global-drag);pointer-events:none;
+ max-width:min(var(--dm-track-width),var(--dm-floating-available-width));min-width:0;padding:var(--dm-space-standard) var(--dm-space-section);background:var(--dm-ui-surface);color:var(--dm-ui-text);
+ border:var(--dm-border-width-thin) solid var(--dm-ui-border);border-radius:var(--dm-radius-control);box-shadow:var(--dm-shadow-raised);
+ font:var(--dm-font-weight-semibold) var(--dm-font-size-body)/var(--dm-line-body) var(--dm-font-family-ui);user-select:none;opacity:var(--dm-intensity-full);
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-theme="light"] .dm-grid-drag-ghost{background:var(--dm-ui-surface);color:var(--dm-ui-text);border-color:var(--dm-ui-border)}
+.app:not(.graph-mode-active) .chapter-bar[data-ch-drag]{cursor:grab}
+.app:not(.graph-mode-active) .chapter-bar[data-ch-drag]:active{cursor:grabbing}
+
+
+/* Gdy granica wysokiego rozdziału jest poza ekranem, podgląd trafia
+   na widoczną krawędź i podaje faktyczne miejsce wstawienia. */
+.dm-chapter-drop-guide{position:fixed;z-index:var(--dm-z-global-drag);height:var(--dm-drag-guide-width);}
+.dm-chapter-drop-guide::after{content:attr(data-drop-label);position:absolute;right:var(--dm-rail-width);
+ bottom:calc(var(--dm-drag-guide-width) + var(--dm-space-micro));white-space:nowrap;color:var(--dm-ui-text);background:var(--dm-ui-insert);border:var(--dm-border-width-thin) solid var(--dm-ui-accent);
+ border-radius:var(--dm-radius-control);padding:var(--dm-space-tight) var(--dm-space-standard);font:var(--dm-font-weight-bold) var(--dm-font-size-small)/var(--dm-line-body) var(--dm-font-family-ui);letter-spacing:normal}
+
+
+/* lżejszy pasek główny: narzędzia planszy przy jej tytule. */
+.center-head{overflow:visible;}
+.center-head .head-clip{overflow:hidden;}
+.center-cap .thread-filter-btn,.center-cap .view-mode-btn{width:var(--dm-board-compact-control-size);min-width:var(--dm-board-compact-control-size);height:var(--dm-board-compact-control-size);min-height:var(--dm-board-compact-control-size);padding:0;border:var(--dm-border-width-thin) solid transparent;border-radius:var(--dm-radius-control);background:transparent;color:var(--dm-ui-text);}
+.center-cap .thread-filter-btn:hover,.center-cap .view-mode-btn:hover{background:var(--dm-ui-hover);border-color:var(--dm-ui-border-strong);}
+.center-cap .view-mode-btn[aria-pressed="true"],.center-cap .thread-filter-btn[aria-pressed="true"]{background:var(--dm-ui-selected);color:var(--dm-ui-text);border-color:var(--dm-ui-focus);}
+html[data-theme="light"] .center-cap .thread-filter-btn,html[data-theme="light"] .center-cap .view-mode-btn{color:var(--dm-ui-text);}
+.center-cap .thread-filter-panel{top:calc(100% + var(--dm-space-standard));right:0;z-index:var(--dm-z-local-5);}
+
+.toolbar-menu .menu-theme-icon{display:grid;place-items:center;font-size:var(--dm-icon-size);line-height:var(--dm-line-body);}
+.toolbar-menu .menu-fullscreen-icon svg{width:var(--dm-icon-standard);height:var(--dm-icon-standard);display:block;}
+
+
+
+
+
+/* Przycisk notatnika jest zawsze dostępny na prawej krawędzi. */
+.notes-tab{z-index:var(--dm-z-local-3);}
+
+/* czytelna różnica obszaru rozdziału i obszaru poza nim.
+   Zamiast linii na planszy korzystamy wyłącznie z dwóch stałych kolorów tła.
+   Oddzielna reguła is-drop-target zachowuje priorytet (background: !important). */
+
+
+/* widoczne zaznaczenie nie zmienia informacyjnej ramki 1 px.
+   Osobny zewnętrzny pierścień jest wspólny dla SIATKI i GRAFU,
+   także dla numerowanych wyborów podczas łączenia wydarzeń. */
+
+.app .tile.selected,
+.app .graph-node:not(:where(:has(> .tile.is-navigation-target))):not(.graph-conflict-node):is(.graph-choice-one,.graph-choice-two,.graph-choice-more) .tile{
+ outline:var(--dm-tile-selection-width) solid var(--dm-tile-selection-ring)!important;
+ outline-offset:var(--dm-tile-selection-offset);
+ box-shadow:0 0 0 var(--dm-tile-selection-glow-width) var(--dm-tile-selection-glow)!important;
+}
+
+/* Edytowany kafelek jest kotwicą kamery. Zapobiega podwójnej korekcie scrolla
+   przez natywne CSS scroll anchoring oraz przez nasz własny mechanizm. */
+.graph-mode-active .upper-scroll:has(.graph-node .edit-textarea){overflow-anchor:none;}
+
+/* Wspólny kontrakt focus: dotyczy nawigacji klawiaturą, nie kliknięć myszą.
+   Umieszczony jako ostatnia warstwa, bo historyczne klasy zerują outline. */
+html .app :is(button,input,textarea,select,[tabindex]):focus-visible{
+ outline:var(--dm-border-width-strong) solid var(--dm-focus-app)!important;
+ outline-offset:var(--dm-border-width-thin)!important;
+}
+
+
+/* Pełne tło pustego wątku pozostaje pod połączeniami. Osobna warstwa
+   podpisu jest nad nimi; maska dotyczy wyłącznie dodatkowej podkładki. */
+:is(.graph-board,.grid-empty-lane-labels) .empty-lane-label-layer{
+ position:absolute;top:0;bottom:0;z-index:var(--dm-z-local-3);display:flex;flex-direction:column;
+ align-items:center;pointer-events:none;
+ --empty-label-color:color-mix(in srgb,var(--track-color) calc(var(--dm-intensity-low) * 100%),var(--dm-color-white));
+}
+html[data-theme="dark"] :is(.graph-board,.grid-empty-lane-labels) .empty-lane-label-layer{
+ --empty-label-color:color-mix(in srgb,var(--track-color) calc(var(--dm-intensity-low) * 100%),var(--dm-color-chapter-dark));
+}
+:is(.graph-board,.grid-empty-lane-labels) .empty-lane-label-layer .empty-lane-name{
+ width:100%;align-content:center;background:transparent;
+}
+:is(.graph-board,.grid-empty-lane-labels) .empty-lane-label-layer .empty-lane-name::before,
+html[data-theme="dark"] :is(.graph-board,.grid-empty-lane-labels) .empty-lane-label-layer .empty-lane-name::before{
+ content:"";inset:0;border-radius:0;box-shadow:none;background:var(--empty-label-color);
+ --empty-label-fade-x:35%;--empty-label-fade-y:9%;
+ mask-image:linear-gradient(to right,transparent 0%,var(--dm-color-canvas) var(--empty-label-fade-x),var(--dm-color-canvas) calc(100% - var(--empty-label-fade-x)),transparent 100%),
+            linear-gradient(to bottom,transparent 0%,var(--dm-color-canvas) var(--empty-label-fade-y),var(--dm-color-canvas) calc(100% - var(--empty-label-fade-y)),transparent 100%);
+ mask-composite:intersect;
+}
+/* Szyna jest także selektorem strefy; przyciski tworzenia zachowują priorytet. */
+.graph-mode-active .upper-shell.graph-rail-integrated .graph-chapter-rail{pointer-events:auto;cursor:pointer;}
+/* Szyna zachowuje geometrię także przy ukrytych rozdziałach. */
+.graph-mode-active .upper-shell.graph-rail-integrated .graph-chapter-rail[inert]{pointer-events:none;cursor:default;}
+.graph-rail-inspector-mark{position:absolute;left:0;right:0;background:var(--dm-ui-surface);pointer-events:none;z-index:var(--dm-z-local-0);}
+
+/* Zmiana kolejności wątków: cel jest widoczny także nad przerwą. */
+[data-track-drag]{cursor:grab;}
+[data-track-drag].dragging{cursor:grabbing;opacity:var(--dm-intensity-moderate);}
+[data-track-drag][contenteditable], [data-track-drag] .edit-input{cursor:text;}
+.track-head.track-reorder-before{box-shadow:calc(-1 * var(--dm-drag-guide-width)) 0 0 var(--dm-ui-accent);}
+.track-head.track-reorder-after{box-shadow:var(--dm-drag-guide-width) 0 0 var(--dm-ui-accent);}
+.flip-title.track-reorder-before{box-shadow:0 calc(-1 * var(--dm-drag-guide-width)) 0 var(--dm-ui-accent);}
+.flip-title.track-reorder-after{box-shadow:0 var(--dm-drag-guide-width) 0 var(--dm-ui-accent);}
+html[data-theme="light"] .track-head.track-reorder-before{box-shadow:calc(-1 * var(--dm-drag-guide-width)) 0 0 var(--dm-ui-accent);}
+html[data-theme="light"] .track-head.track-reorder-after{box-shadow:var(--dm-drag-guide-width) 0 0 var(--dm-ui-accent);}
+html[data-theme="light"] .flip-title.track-reorder-before{box-shadow:0 calc(-1 * var(--dm-drag-guide-width)) 0 var(--dm-ui-accent);}
+html[data-theme="light"] .flip-title.track-reorder-after{box-shadow:0 var(--dm-drag-guide-width) 0 var(--dm-ui-accent);}
+
+/* Kopia nagłówka i jednoznaczny znacznik miejsca upuszczenia. */
+.dm-grid-drag-ghost.dm-track-drag-ghost{min-width:0;max-width:none;opacity:var(--dm-intensity-full);overflow:hidden;box-shadow:var(--dm-shadow-raised);outline:var(--dm-border-width-strong) solid var(--dm-ui-border);outline-offset:calc(-1 * var(--dm-border-width-thin));white-space:normal;}
+.dm-grid-drag-ghost.dm-track-drag-ghost.track-head{padding:var(--dm-space-standard) var(--dm-space-standard);border:0;border-bottom:var(--dm-border-width-strong) solid var(--track-color);border-radius:var(--dm-radius-control) var(--dm-radius-control) 0 0;}
+.dm-grid-drag-ghost.dm-track-drag-ghost.track-head.is-empty{padding:var(--dm-space-tight) var(--dm-unit);}
+.dm-grid-drag-ghost.dm-track-drag-ghost.flip-title{padding:var(--dm-space-standard) var(--dm-space-standard);border:0;border-left:var(--dm-border-width-strong) solid var(--track-color);border-radius:var(--dm-radius-control);}
+.dm-track-drop-guide{position:fixed;z-index:var(--dm-z-global-drag);border-radius:var(--dm-radius-control);}
+html[data-theme="light"] .dm-track-drag-ghost{outline-color:var(--dm-ui-border);}
+/* Wąski ekran: pionowe panele startują zwinięte, ale zachowują własne sterowanie.
+   Szeroka plansza ma oddzielną szynę przewijania, zamiast wymuszać min-width na całej aplikacji. */
+@media(max-width:620px){
+ :root{--dm-board-narrow-viewport:1;}
+ .app{min-width:0;min-height:0;height:100dvh;}
+ .toolbar{grid-template-columns:auto minmax(0,1fr) max-content;gap:var(--dm-space-tight);padding:0 var(--dm-space-tight);}
+ .toolbar .brand-fixed{display:none;}
+ .toolbar .brand{min-width:max-content;}
+ .toolbar > .project-name{min-width:0;max-width:none;width:100%;font-size:var(--dm-type-title-size);}
+ .toolbar-actions .btn{width:var(--dm-icon-button-size);height:var(--dm-icon-button-size);min-width:var(--dm-icon-button-size);min-height:var(--dm-icon-button-size);padding:0;}
+ .toolbar-menu{max-width:var(--dm-floating-available-width);max-height:calc(100dvh - var(--dm-toolbar-height) - 2 * var(--dm-floating-screen-margin));overflow-y:auto;}
+ .upper-shell{min-width:0;}
+ .search-panel{right:var(--dm-space-standard);width:calc(100vw - var(--dm-space-section));}
+}
+

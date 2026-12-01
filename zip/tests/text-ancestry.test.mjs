@@ -1,0 +1,23 @@
+import {test} from '../scripts/test-api.mjs';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as storage from '../generated/storage.mjs';
+import {minimal} from '../fixtures/minimal.mjs';
+const source=readFileSync(new URL('../src/js/07-validation-storage.js',import.meta.url),'utf8');
+const revisionLine=source.match(/^const revisionOf=.*;$/m)[0];
+const {chain,revision}=new Function('storagePayloadChecksum','storageValidatedEntry','STORAGE_BACKUP_LIMIT',revisionLine+'\n'+source.split('// DM_TEXT_ANCESTRY_BEGIN\n')[1].split('// DM_TEXT_ANCESTRY_END')[0]+'\nreturn {chain:storageTextMergeChain,revision:revisionOf};')(storage.storagePayloadChecksum,storage.storageValidatedEntry,5);
+const stamp=Date.now()-10000;
+function records(n=3){let r;const list=[];for(let i=0;i<n;i++){const p={...minimal(),projectId:'qa-ancestry',projectName:'rev '+i};const next={updatedAt:stamp+i,writerId:'qa',project:p,checksum:storage.storagePayloadChecksum(p),backups:storage.storageHistory(r,p,'graph')};if(r)next.textMergeParent=revision(r);list.push(next);r=next;}return list}
+const check=(r,b)=>chain(r,revision(b),'graph');
+test('TA-01 same head, direct and two-hop ancestry',()=>{const [a,b,c]=records();assert.equal(check(a,a).length,1);assert.equal(check(b,a).length,2);assert.equal(check(c,a).length,3);assert.equal(c.backups[0].textMergeParent,revision(a))});
+test('TA-02 bounded history reaches five parents',()=>{const r=records(6);assert.equal(check(r.at(-1),r[0]).length,6)});
+test('TA-03 history exhaustion rejects',()=>{const r=records(7);assert.equal(check(r.at(-1),r[0]),null)});
+test('TA-04 missing intermediate parent rejects',()=>{const [a,b,c]=records();delete c.backups[0].textMergeParent;assert.equal(check(c,a),null);assert.equal(check(c,b).length,2)});
+test('TA-05 missing intermediate record rejects even if base remains',()=>{const [a,,c]=records();c.backups.shift();assert.equal(check(c,a),null)});
+test('TA-06 changed payload rejects',()=>{const [a,,c]=records();c.backups[0].project.projectName='corrupted';assert.equal(check(c,a),null)});
+test('TA-07 missing checksum rejects',()=>{const [a,,c]=records();delete c.backups[0].checksum;assert.equal(check(c,a),null)});
+test('TA-08 wrong project id rejects even if links match',()=>{const [a,,c]=records();const b=c.backups[0];b.project.projectId='another';b.checksum=storage.storagePayloadChecksum(b.project);c.textMergeParent=revision(b);assert.equal(check(c,a),null)});
+test('TA-09 reordered history rejects',()=>{const [a,,c]=records();c.backups.reverse();assert.equal(check(c,a),null)});
+test('TA-10 nonmonotonic timestamp rejects even if links match',()=>{const [a,,c]=records();const b=c.backups[0];b.updatedAt=c.updatedAt;c.textMergeParent=revision(b);assert.equal(check(c,a),null)});
+test('TA-11 direct legacy edit still works, absent marker blocks crossing',()=>{const [a,b,c]=records();delete c.backups[0].textMergeParent;assert.equal(check(c,b).length,2);assert.equal(check(c,a),null);delete c.textMergeParent;assert.equal(check(c,b),null)});
+test('TA-12 input unchanged',()=>{const [a,,c]=records();const before=JSON.stringify(c);assert.ok(check(c,a));assert.equal(JSON.stringify(c),before)});

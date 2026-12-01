@@ -1,0 +1,47 @@
+{
+  "name": "drabinka-master-qa",
+  "version": "3.2.109",
+  "private": true,
+  "type": "module",
+  "packageManager": "yarn@4.19.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:check": "node scripts/build.mjs --check",
+    "generate": "node scripts/generate.mjs",
+    "check": "node scripts/check.mjs",
+    "setup:browsers": "playwright install chromium",
+    "test": "node scripts/run-all.mjs",
+    "test:unit": "yarn generate && vitest run --exclude tests/property.vitest.mjs",
+    "test:property": "yarn generate && vitest run tests/property.vitest.mjs",
+    "test:coverage": "yarn generate && vitest run --coverage --reporter=default --reporter=html --outputFile.html=reports/vitest/index.html",
+    "test:mutation": "yarn generate && stryker run",
+    "test:e2e": "node --test --test-concurrency=1 tests/browser.test.mjs",
+    "test:visual": "playwright test",
+    "visual:propose": "node scripts/visual-propose.mjs",
+    "test:native": "node scripts/native.mjs",
+    "report": "node scripts/report.mjs",
+    "test:mutation:smoke": "node scripts/mutation-smoke.mjs",
+    "test:coverage:browser": "node scripts/browser-coverage.mjs",
+    "test:build": "node --test tests/build.test.mjs",
+    "test:footer": "python scripts/browser-contracts.py --footer-states",
+    "test:board": "python scripts/browser-contracts.py --board-regression",
+    "test:buttons": "python scripts/browser-contracts.py --button-colors",
+    "test:token-ast": "node --test tests/token-ast.qa.mjs"
+  },
+  "devDependencies": {
+    "@babel/parser": "7.29.15",
+    "@playwright/test": "1.57.0",
+    "@stryker-mutator/core": "9.4.0",
+    "@stryker-mutator/vitest-runner": "9.4.0",
+    "@vitest/coverage-v8": "3.2.4",
+    "@vitest/ui": "3.2.4",
+    "fast-check": "4.3.0",
+    "jsdom": "26.1.0",
+    "playwright-core": "1.57.0",
+    "postcss": "8.5.34",
+    "vitest": "3.2.4"
+  }
+}

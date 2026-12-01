@@ -1,0 +1,310 @@
+/* === B10 Wspólne tokeny i końcowa normalizacja === */
+/* Shared UI tokens: icon geometry, settings switches and color intensity. */
+/* Every colored surface declares its source, not its own color transform.
+   Local inputs are explicitly set on each consumer, including nested pills. */
+html[data-theme] :is(.tile,.tile-index){--dm-data-fill-source:var(--tile-accent);}
+html[data-theme] :is(.track-head,.flip-title,.compact-trackname,.empty-lane,.empty-lane-label-layer){--dm-data-fill-source:var(--track-color);}
+html[data-theme] :is(.category-pill,.tag-pill){--dm-data-fill-source:var(--tag-color);}
+html[data-theme] .search-tag{--dm-data-fill-source:var(--search-tag-color);}
+html[data-theme] :is(.wiki-heading-row,.notes-panel .notes-outline-item[data-outline-section="wiki"]){--dm-data-fill-source:var(--wiki-category-color);}
+html[data-theme] .dm-color-preview span{--dm-data-fill-source:var(--preview-color);}
+html[data-theme] :is(.tile,.tile-index,.track-head,.flip-title,.compact-trackname,.empty-lane,.empty-lane-label-layer,[data-color-preview="track-intensity"] span){--dm-data-fill-intensity:var(--dm-track-intensity);--dm-data-fill-percent:var(--dm-track-intensity-pct);}
+html[data-theme] :is(.category-pill,.tag-pill,.search-tag,.wiki-heading-row,.notes-panel .notes-outline-item[data-outline-section="wiki"],[data-color-preview="label-intensity"] span){--dm-data-fill-intensity:var(--dm-label-intensity);--dm-data-fill-percent:var(--dm-label-intensity-pct);}
+html[data-theme] [data-color-preview="placement-intensity"] span{--dm-data-fill-intensity:var(--dm-placement-preview-intensity);--dm-data-fill-percent:var(--dm-placement-preview-intensity-pct);}
+html[data-theme] :is(.tile,.tile-index,.track-head,.flip-title,.compact-trackname,.empty-lane,.empty-lane-label-layer,.category-pill,.tag-pill,.search-tag,.wiki-heading-row,.notes-panel .notes-outline-item[data-outline-section="wiki"],.dm-color-preview span){--dm-pastel-fill:color-mix(in srgb,var(--dm-data-fill-source) var(--dm-data-fill-percent),var(--dm-color-ink-light));}
+/* Older relative-HSL implementations without channel multiplication retain a full-intensity border. */
+@supports (color:hsl(from red h clamp(0,s,92) clamp(72,l,90) / 1)){
+ html[data-theme] .app :is(.tile,.track-head,.flip-title,.compact-trackname){--dm-data-border:hsl(from var(--dm-data-fill-source) h clamp(12,s,66) 43 / 1);}
+ html[data-theme] .app :is(.category-pill,.tag-pill):not(.label-focus){--dm-data-border:hsl(from var(--dm-data-fill-source) h clamp(8,s,52) 56 / 1);}
+}
+@supports (color:hsl(from red h calc(s * .5) l)){
+ html[data-theme] :is(.tile,.tile-index,.track-head,.flip-title,.compact-trackname,.empty-lane,.empty-lane-label-layer,.category-pill,.tag-pill,.search-tag,.wiki-heading-row,.notes-panel .notes-outline-item[data-outline-section="wiki"],.dm-color-preview span){
+  --dm-data-fill-strength:min(1,var(--dm-data-fill-intensity));
+  --dm-data-fill-boost:max(0,calc(var(--dm-data-fill-intensity) - 1));
+  --dm-pastel-fill:hsl(from var(--dm-data-fill-source) h calc(clamp(0,s,92) * var(--dm-data-fill-strength) + (100 - clamp(0,s,92)) * min(1,s) * var(--dm-data-fill-boost)) calc(clamp(72,l,90) + (73 - clamp(72,l,90)) * var(--dm-data-fill-boost)) / 1);
+ }
+ html[data-theme] .app :is(.tile,.track-head,.flip-title,.compact-trackname){--dm-data-border:hsl(from var(--dm-data-fill-source) h calc(clamp(12,s,66) * var(--dm-data-fill-strength) + (100 - clamp(12,s,66)) * min(1,s) * var(--dm-data-fill-boost)) 43 / 1);}
+ html[data-theme] .app :is(.category-pill,.tag-pill):not(.label-focus){--dm-data-border:hsl(from var(--dm-data-fill-source) h calc(clamp(8,s,52) * var(--dm-data-fill-strength) + (100 - clamp(8,s,52)) * min(1,s) * var(--dm-data-fill-boost)) 56 / 1);}
+}
+@supports (color:hsl(from red h clamp(0,s,92) clamp(72,l,90) / 1)) or (color:hsl(from red h calc(s * .5) l)){
+ html[data-theme] .app .graph-node .tile{--dm-graph-line-color:var(--dm-data-border);}
+ html[data-theme] .app:not(.graph-mode-active) .tile,html[data-theme] .app :is(.track-head,.flip-title,.compact-trackname),html[data-theme] .app :is(.category-pill,.tag-pill):not(.label-focus){border-color:var(--dm-data-border);}
+}
+.dm-color-preview{display:flex;gap:var(--dm-space-tight);height:var(--dm-data-marker-size)}.dm-color-preview span{flex:1;border-radius:var(--dm-radius-control);background:var(--dm-pastel-fill);}
+.toolbar-actions,.notes-actions{gap:var(--dm-icon-gap);}
+html[data-theme] .app .toolbar-actions .btn,html[data-theme] :is(.dm-settings-close,.notes-widget .notes-actions :is(.notes-copy,.notes-close,.notes-expand),.search-close,.thread-filter-close,.graph-track-picker-close){width:var(--dm-icon-button-size);height:var(--dm-icon-button-size);min-width:var(--dm-icon-button-size);min-height:var(--dm-icon-button-size);max-width:var(--dm-icon-button-size);max-height:var(--dm-icon-button-size);flex:0 0 var(--dm-icon-button-size);box-sizing:border-box;padding:0;display:inline-grid;place-items:center;border-radius:var(--dm-radius-control);}
+html[data-theme] .app .toolbar-actions .btn svg,html[data-theme] :is(.dm-settings-close,.notes-widget .notes-actions button,.search-close,.thread-filter-close,.graph-track-picker-close) svg{width:var(--dm-icon-size);height:var(--dm-icon-size);flex:none;display:block;}
+html[data-theme] :is(.dm-settings-close,.dm-demo-banner button,.notes-copy,.notes-close,.notes-expand,.search-close,.thread-filter-close,.graph-track-picker-close,.graph-track-picker-item,.graph-track-picker-create,.graph-track-picker-empty,.graph-track-picker-cancel,.add-section-btn,.dm-a-tools button:not([aria-pressed="true"])){background:var(--dm-button-surface);border-color:var(--dm-button-border);box-shadow:var(--dm-button-shadow);}
+html[data-theme] .btn:not(.silent,.panel-toggle,.view-mode-btn,.thread-filter-btn){box-shadow:var(--dm-button-shadow);}
+html[data-theme] :is(.dm-settings-close,.dm-demo-banner button,.notes-copy,.notes-close,.notes-expand,.search-close,.thread-filter-close,.graph-track-picker-close,.graph-track-picker-item,.graph-track-picker-create,.graph-track-picker-empty,.graph-track-picker-cancel,.add-section-btn,.dm-a-tools button:not([aria-pressed="true"])):hover{background:var(--dm-button-hover);}
+html[data-theme] :is(.btn:not(.silent),.dm-settings-close,.dm-demo-banner button,.notes-copy,.notes-close,.notes-expand,.search-close,.thread-filter-close,.graph-track-picker-close,.graph-track-picker-item,.graph-track-picker-create,.graph-track-picker-empty,.graph-track-picker-cancel,.add-section-btn,.dm-a-tools button:not([aria-pressed="true"])):disabled{box-shadow:none;}
+.notes-widget:not(.is-modal) .notes-actions .notes-restore-icon,.notes-widget.is-modal .notes-actions .notes-expand-icon{display:none!important;}
+
+
+html[data-theme] .app .stat .dot{background:color-mix(in srgb,var(--dot) var(--dm-track-intensity-pct),var(--dm-ui-secondary));}
+@supports (color:hsl(from red h calc(s * .5) l)){
+ html[data-theme] .app .stat .dot{background:hsl(from color-mix(in srgb,var(--dot) var(--dm-track-intensity-pct),var(--dm-ui-secondary)) h calc(s + (100 - s) * min(1,s) * max(0,var(--dm-track-intensity) - 1)) l);}
+}
+
+/* Shared header geometry. Only each panel’s layout-specific alignment and borders are local. */
+html[data-theme] .app .toolbar{padding-inline:var(--dm-header-inset);}
+html[data-theme] :is(.dm-settings-header,.dm-analytics .dm-a-top,.notes-widget .notes-top){display:flex;flex:none;align-items:center;padding:var(--dm-header-block-inset) var(--dm-header-inset);gap:var(--dm-icon-gap);min-height:var(--dm-toolbar-height);box-sizing:border-box;}
+/* Pointer focus must never create a ring, including focus restored by a dialog. Keyboard focus remains visible. */
+html[data-dm-input="pointer"] :is(#plot-app,body) :focus:not(:is(.is-navigation-target,.graph-nav-mini-node:is(.is-primary,.is-viewed),.dm-mig-picked)){outline:none!important;box-shadow:none!important;}
+html:not([data-dm-input="pointer"]) :is(#plot-app,body) :is(button,[role="button"]):focus-visible{outline:var(--dm-border-width-strong) solid currentColor!important;outline-offset:var(--dm-border-width-thin)!important;box-shadow:none!important;}
+/* Compact category selector: match dock label search geometry. */
+.dm-a-body .dm-a-label-header select{box-sizing:border-box;height:var(--dm-label-search-height);min-height:var(--dm-label-search-height);padding:var(--dm-space-tight) var(--dm-space-standard);border:var(--dm-border-width-thin) solid var(--dm-ui-border);border-radius:var(--dm-radius-control);background:var(--dm-ui-field);color:var(--dm-ui-text);font:var(--dm-font-size-body)/var(--dm-line-compact) var(--dm-font-family-ui);cursor:pointer}
+
+
+/* Shared section surfaces and compact cycle indicators. */
+html[data-theme] .panel-toggle[data-mode-step]{position:relative}
+html[data-theme] .panel-toggle[data-mode-step]::after{content:attr(data-mode-step);position:absolute;right:calc(-1 * var(--dm-unit));bottom:calc(-1 * var(--dm-unit));min-width:calc(var(--dm-font-size-small) * var(--dm-line-icon) + 2 * var(--dm-border-width-thin));height:calc(var(--dm-font-size-small) * var(--dm-line-icon) + 2 * var(--dm-border-width-thin));padding:0 var(--dm-unit);box-sizing:border-box;display:grid;place-items:center;border-radius:var(--dm-radius-control) var(--dm-radius-control) var(--dm-radius-control) var(--dm-radius-control);background:var(--dm-mode-bg);color:var(--dm-mode-fg);font:var(--dm-font-weight-bold) var(--dm-font-size-small)/var(--dm-line-icon) var(--dm-font-family-ui);font-variant-numeric:tabular-nums;pointer-events:none;z-index:var(--dm-z-local-3)}
+html[data-theme] .dm-settings-body{display:flex;flex-direction:column}
+html[data-theme] .dm-settings-section{--dm-menu-heading-inset:calc(var(--dm-modal-body-inset) + var(--dm-section-inset) + var(--dm-border-width-thin));flex:none;min-width:0;padding-inline:calc(var(--dm-section-inset) + var(--dm-border-width-thin))}
+/* Shared outer section paint; document sections retain their larger inset. */
+html[data-theme] :is(.dm-a-card,.dm-a-writing-block,.notes-section,.wiki-category){min-width:0;border:var(--dm-border-width-thin) solid var(--dm-section-border);border-radius:var(--dm-radius-control);background:var(--dm-section-bg)}
+/* One inset for section titles and their contents, and one for modal bodies. */
+html[data-theme] :is(.dm-settings-body,.dm-a-body){padding:var(--dm-space-section) var(--dm-modal-body-inset) var(--dm-space-group);scrollbar-gutter:stable}
+html[data-theme] :is(.dm-a-cards,.dm-a-writing){gap:var(--dm-section-gap)}
+html[data-theme] :is(.dm-a-card,.dm-a-writing-block){padding:var(--dm-space-standard) var(--dm-section-inset) var(--dm-space-standard)}
+html[data-theme] :is(.dm-a-card>h3,.dm-a-label-header>h3,.dm-a-writing-block>h3){margin:0;padding:var(--dm-space-tight) 0 var(--dm-space-standard);border:0;color:inherit;font-size:var(--dm-type-section-size);font-weight:var(--dm-font-weight-bold);letter-spacing:0;line-height:var(--dm-line-body);text-transform:uppercase;overflow-wrap:anywhere}
+/* Shared menu headings and group dividers. */
+html[data-theme] :is(.toolbar-menu-heading,.settings-subheading){flex-shrink:0;margin:0;padding-block:var(--dm-space-tight) var(--dm-space-standard);color:var(--dm-ui-accent);font-size:var(--dm-type-title-size);font-weight:var(--dm-font-weight-bold);line-height:var(--dm-line-body);text-transform:uppercase;overflow-wrap:anywhere}
+html[data-theme] :is(.toolbar-menu-page,.context-menu,.dm-settings-section)>.toolbar-menu-heading{margin-inline:calc(-1 * var(--dm-menu-heading-inset,var(--dm-space-standard)));padding:var(--dm-space-standard) var(--dm-menu-heading-inset,var(--dm-space-standard));background:color-mix(in srgb,var(--dm-ui-hover) calc(var(--dm-intensity-medium) * 100%),var(--dm-ui-surface))}
+html[data-theme] .dm-settings-section>.toolbar-menu-heading{margin-block-end:var(--dm-space-tight)}
+html[data-theme] :is(.toolbar-menu-page,.dm-settings-body,.context-menu,.graph-track-picker-results){gap:var(--dm-space-tight)}
+html[data-theme] .toolbar-menu-separator{flex:none;margin:var(--dm-space-tight);border:0;border-block-start:var(--dm-border-width-thin) solid var(--dm-ui-border-neutral)}
+html[data-theme] .dm-settings-body>.toolbar-menu-separator{margin-inline:calc(var(--dm-section-inset) + var(--dm-border-width-thin) + var(--dm-space-tight))}
+html[data-theme] .dm-settings-section>.toolbar-menu-separator{margin-inline:calc(var(--dm-control-inset) + var(--dm-space-tight))}
+html[data-theme] .thread-filter-panel>.toolbar-menu-separator{margin-inline:var(--dm-space-section)}
+html[data-theme] .wiki-entry{border-radius:var(--dm-radius-control);background:var(--dm-subsection-bg)}
+html[data-theme] .dm-settings-subsection{margin-block:var(--dm-space-tight) var(--dm-space-standard)}
+html[data-theme] .dm-settings-subsection>.settings-subheading{padding:var(--dm-space-tight) var(--dm-control-inset);font-size:var(--dm-type-section-size)}
+
+
+html[data-theme] .dm-a-card .dm-a-matrix thead th,html[data-theme] .dm-a-card .dm-a-matrix tr>th:first-child,html[data-theme] .dm-a-card .dm-a-heat .dm-a-matrix th,html[data-theme] .dm-a-writing table thead th{background:var(--dm-section-bg)}
+html[data-theme] :is(.notes-section,.wiki-category){padding:var(--dm-space-section)}
+html[data-theme] :is(.notes-section + .notes-section,.wiki-category + .wiki-category){margin-top:var(--dm-space-section)}
+html[data-theme] .wiki-entry{padding:var(--dm-space-standard)}
+html[data-theme] .wiki-entry + .wiki-entry{margin-top:var(--dm-space-standard);border:0}
+
+
+/* Common statistical table rows. The section surface is also the sticky-header surface. */
+.dm-analytics{--dm-stat-row-line:var(--dm-unit) solid color-mix(in srgb,var(--dm-ui-border) calc(var(--dm-intensity-low) * 100%),transparent);--dm-stat-row-padding:var(--dm-space-standard);--dm-stat-row-font:var(--dm-font-size-body)}
+.dm-analytics :is(.dm-a-track-total,.dm-a-track-total-head,.dm-a-rank>div),.dm-analytics .dm-a-card .dm-a-balance{box-sizing:border-box;min-height:var(--dm-analytics-row-height);padding:var(--dm-stat-row-padding) 0;margin:0;border-bottom:var(--dm-stat-row-line);font-size:var(--dm-stat-row-font);line-height:var(--dm-stat-row-line-height);background:transparent;align-items:center}
+.dm-analytics :is(.dm-a-track-total-head,.dm-a-card .dm-a-balance-head){font-size:var(--dm-font-size-body);font-weight:var(--dm-font-weight-semibold)}
+.dm-analytics .dm-a-card .dm-a-heat .dm-a-matrix :is(th,td),.dm-analytics .dm-a-writing-block table :is(th,td){box-sizing:border-box;padding-block:var(--dm-stat-row-padding);border-bottom:var(--dm-stat-row-line);line-height:var(--dm-stat-row-line-height);font-size:var(--dm-stat-row-font);vertical-align:middle}
+.dm-analytics .dm-a-card .dm-a-heat .dm-a-matrix thead th,.dm-analytics .dm-a-writing-block table thead th{font-size:var(--dm-font-size-body);font-weight:var(--dm-font-weight-semibold)}
+html[data-theme] .dm-analytics .dm-a-card .dm-a-heat .dm-a-matrix :is(th.dm-a-heat-no,th.dm-a-heat-name,thead th){background:var(--dm-section-bg)}
+.dm-analytics .dm-a-card .dm-a-heat .dm-a-matrix tbody th{font-weight:var(--dm-font-weight-regular)}
+.dm-analytics .dm-a-card .dm-a-balance>div,.dm-analytics .dm-a-rank .dm-a-rank-track,.dm-analytics .dm-a-total-bar{height:var(--dm-stat-bar-height);border-radius:var(--dm-radius-control)}
+.dm-analytics .dm-a-card .dm-a-balance>span{align-self:center}.dm-analytics .dm-a-card .dm-a-balance>span:first-child{padding-inline-start:var(--dm-space-tight);box-sizing:border-box;font-variant-numeric:tabular-nums}.dm-analytics .dm-a-balance-no{font-weight:var(--dm-font-weight-semibold);display:flex;align-items:center;justify-content:flex-start;position:relative;z-index:var(--dm-z-local-3)}
+.dm-analytics :is(.dm-a-rank,.dm-a-balance-scroll,.dm-a-track-totals){padding-inline-end:var(--dm-space-standard);scrollbar-gutter:stable;box-sizing:border-box}
+.dm-analytics .dm-a-rank>div>b,.dm-analytics .dm-a-track-total>b{justify-self:start;text-align:left!important;min-width:0;overflow-wrap:anywhere;white-space:normal;font-variant-numeric:tabular-nums}
+
+/* Align outside table cells and chart labels with the section content edge. */
+html[data-theme] .dm-analytics :is(.dm-a-card .dm-a-heat .dm-a-matrix,.dm-a-writing-block table) tr>:first-child{padding-inline-start:0}
+html[data-theme] .dm-analytics :is(.dm-a-card .dm-a-heat .dm-a-matrix,.dm-a-writing-block table) tr>:last-child{padding-inline-end:0}
+html[data-theme] .dm-analytics .dm-a-tools{padding-inline:var(--dm-modal-body-inset)}
+html[data-theme] .dm-analytics [data-a-overview] .dm-a-overview{padding:0;border:0;gap:var(--dm-space-standard) var(--dm-space-group);font-size:var(--dm-font-size-body)}
+html[data-theme] .dm-analytics [data-a-overview] .dm-a-overview b{font-size:var(--dm-font-size-display)}
+
+/* Shared menu actions, options and settings rows. */
+html[data-theme] :is(.toolbar-menu button,.dm-settings-body button,.context-menu button,.settings-switch,.placement-intensity-setting,.dm-menu-row){display:flex;align-items:center;gap:var(--dm-control-gap);width:100%;min-width:0;min-height:var(--dm-control-min-height);padding:var(--dm-space-standard) var(--dm-control-inset);margin:0;box-sizing:border-box;text-align:left;background:transparent;color:var(--dm-ui-text);border:var(--dm-border-width-thin) solid transparent;border-radius:var(--dm-control-radius);font:var(--dm-font-weight-regular) var(--dm-font-size-body)/var(--dm-line-body) var(--dm-font-family-ui);cursor:pointer}
+html[data-theme] .dm-notification-settings .settings-switch:hover{background:var(--dm-button-hover)}
+html[data-theme] .dm-settings-body button:disabled{opacity:var(--dm-intensity-moderate);cursor:default}
+html[data-theme] :is(.toolbar-menu,.dm-settings-body,.context-menu) button.danger{color:var(--dm-ui-error-text)}
+
+html[data-theme] :is(.toolbar-menu,.dm-settings-body) .menu-icon{display:block;width:var(--dm-icon-standard);height:var(--dm-icon-standard);flex:none}
+html[data-theme] .dm-notification-settings fieldset>.settings-switch+.settings-switch{margin-top:var(--dm-control-row-gap)}
+html[data-theme] .dm-setting+.dm-setting{margin-block-start:var(--dm-space-tight)}
+html[data-theme] :is(.toolbar-menu,.dm-settings-body,.context-menu) :is(button:not(:disabled),.settings-switch,.placement-intensity-setting):hover,html[data-theme] .dm-menu-row:not(:disabled):hover{background:var(--dm-ui-hover);border-color:var(--dm-ui-border)}
+html[data-theme] .graph-link-option.dm-menu-row{flex-direction:column;padding-inline:var(--dm-space-tight);text-align:center;overflow-wrap:anywhere}
+html[data-theme] .graph-link-option.is-current:not(:hover){background:var(--dm-ui-selected)}
+html[data-theme] .graph-track-picker-item.dm-menu-row{display:grid}
+html[data-theme] .dm-settings-body .placement-intensity-setting{flex-direction:column;align-items:stretch;gap:var(--dm-space-standard);cursor:default}
+html[data-theme] .settings-switch{justify-content:space-between}
+html[data-theme] .settings-switch>span{min-width:0;overflow-wrap:anywhere}
+.dm-setting{display:grid;grid-template-columns:var(--dm-icon-button-size) minmax(0,1fr);align-items:start;column-gap:var(--dm-space-tight);padding-inline-start:var(--dm-control-inset)}
+html[data-theme] .dm-settings-body .dm-setting-help{display:grid;place-items:center;min-height:var(--dm-icon-button-size);min-width:var(--dm-icon-button-size);padding:0;margin-block-start:calc((var(--dm-control-min-height) - var(--dm-icon-button-size))/2);color:var(--dm-ui-secondary);border-radius:50%}
+.dm-setting-help .menu-icon{opacity:calc(var(--dm-intensity-full) / 2)}
+.dm-setting .placement-intensity-label{min-height:calc(var(--dm-control-min-height) - 2 * (var(--dm-space-standard) + var(--dm-border-width-thin)));overflow-wrap:anywhere}
+.dm-setting .placement-intensity-label output{flex:none;white-space:nowrap}
+.dm-setting-description{margin:0;width:max-content}
+.dm-analytics-option{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,var(--dm-icon-button-size));align-items:center;gap:var(--dm-space-tight)}
+.dm-setting[data-a-order]{cursor:grab}
+html[data-theme] .dm-settings-body .dm-analytics-option button{display:grid;place-items:center;min-height:var(--dm-icon-button-size);padding:0}
+.dm-analytics-option .dm-analysis-icon{display:block;width:var(--dm-icon-standard);height:var(--dm-icon-standard)}
+/* Checkbox remains a real native input. Only its paint is customized. No positioned handles. */
+html[data-theme] input.settings-switch-input{--dm-switch-current-center:var(--dm-switch-thumb-center);--dm-switch-current-track:var(--dm-ui-border-strong);appearance:none;flex:0 0 var(--dm-switch-width);width:var(--dm-switch-width);height:var(--dm-switch-height);min-width:var(--dm-switch-width);box-sizing:border-box;margin:0;padding:0;border:var(--dm-border-width-thin) solid var(--dm-ui-border);border-radius:var(--dm-switch-radius);cursor:pointer;background:radial-gradient(circle at var(--dm-switch-current-center) 50%,var(--dm-color-white) 0 var(--dm-switch-thumb-radius),transparent var(--dm-switch-thumb-soft-edge)) var(--dm-switch-current-track);background-clip:padding-box}
+html[data-theme] input.settings-switch-input:checked{--dm-switch-current-center:calc(100% - var(--dm-switch-thumb-center));--dm-switch-current-track:var(--dm-ui-control-on)}
+html[data-theme][data-dm-input="keyboard"] input.settings-switch-input:focus-visible{outline:var(--dm-border-width-strong) solid currentColor!important;outline-offset:var(--dm-border-width-thin)!important}
+@media(forced-colors:active){html[data-theme] input.settings-switch-input{appearance:auto;background:Canvas;border:0;accent-color:Highlight}html[data-theme] input.settings-switch-input:checked{background:Canvas}}
+/* Same shared insets for normal text actions outside settings, not icon-only or table controls. */
+html[data-theme] :is(.dm-notification-actions button,.dm-recovery-copy button){padding-inline:var(--dm-control-inset);min-height:var(--dm-control-min-height);border-radius:var(--dm-control-radius)}
+/* Preserve existing panel geometry, while using native buttons rather than ARIA emulation. */
+:where(button[data-panel-header]){appearance:none;border:0;background:transparent;text-align:left;line-height:normal}
+/* Single progress values have native semantics; stacked statistics keep their chart markup. */
+progress.dm-a-progressbar{appearance:none;width:100%;border:0;color:var(--dm-ui-text);accent-color:var(--dm-ui-control-on)}
+progress.dm-a-progressbar::-webkit-progress-bar{background:var(--dm-ui-surface);border-radius:0}
+progress.dm-a-progressbar::-webkit-progress-value{background:var(--dm-ui-surface);border-radius:0}
+progress.dm-a-progressbar::-moz-progress-bar{background:var(--dm-ui-surface);border-radius:0}
+
+/* Short native dialogs for new project and SIATKA → GRAF. */
+.dm-migration-dialog{box-sizing:border-box;width:min(var(--dm-dialog-standard-width),96vw);max-height:var(--dm-modal-available-height);overflow:auto;padding:var(--dm-space-section);border:var(--dm-border-width-thin) solid currentColor;border-radius:var(--dm-radius-panel);background:var(--dm-ui-surface);color:var(--dm-ui-text);font:inherit;color-scheme:dark}
+html[data-theme=light] .dm-migration-dialog{background:var(--dm-ui-surface);color:var(--dm-ui-text);color-scheme:light}.dm-migration-dialog::backdrop{background:var(--dm-ui-backdrop)}.dm-migration-dialog h2{margin:0 0 var(--dm-space-section);font-size:var(--dm-type-title-size)}.dm-migration-dialog p{margin:var(--dm-space-standard) 0;line-height:var(--dm-line-body)}.dm-migration-dialog button{font:inherit;color:inherit;border:var(--dm-border-width-thin) solid var(--dm-button-border);background:var(--dm-button-surface);border-radius:var(--dm-radius-control);min-height:var(--dm-control-min-height);padding:var(--dm-space-standard) var(--dm-space-section);cursor:pointer;text-align:left;white-space:normal}.dm-migration-dialog button:hover:not(:disabled){background:var(--dm-button-hover)}.dm-migration-dialog button:disabled{opacity:var(--dm-intensity-moderate);cursor:not-allowed}.dm-migration-dialog button:focus-visible,.dm-migration-dialog input:focus-visible{outline:var(--dm-border-width-strong) solid var(--dm-ui-focus);outline-offset:var(--dm-border-width-thin)}.dm-migration-dialog footer{display:flex;justify-content:flex-end;gap:var(--dm-space-standard);flex-wrap:wrap;border-top:var(--dm-border-width-thin) solid var(--dm-ui-border);padding-top:var(--dm-space-section)}.dm-mig-confirm-label,.dm-migration-dialog fieldset label{display:block;padding:var(--dm-space-standard) 0}.dm-mig-confirm-label input{margin-right:var(--dm-space-standard)}.dm-mig-destination{border-top:var(--dm-border-width-thin) solid var(--dm-ui-border);padding-top:var(--dm-space-standard)}[data-mig-status]{font-weight:var(--dm-font-weight-semibold)}.migration-gap .chapter-bar{border:var(--dm-border-width-thin) dashed var(--dm-ui-warning-edge)}
+/* Migration is a transient state of the regular grid, not a second board. */
+.dm-inline-mig-bar{flex:none;padding:var(--dm-space-standard) var(--dm-space-section);background:var(--dm-ui-surface);border-bottom:var(--dm-border-width-thin) solid var(--dm-ui-border);color:var(--dm-ui-text);font-size:var(--dm-font-size-body);z-index:var(--dm-z-local-3)}
+.dm-inline-mig-main{display:flex;align-items:center;gap:var(--dm-space-standard);flex-wrap:wrap}.dm-inline-mig-main .btn{padding:var(--dm-space-standard) var(--dm-space-section);min-height:var(--dm-icon-button-size);width:auto;height:auto;white-space:normal}.dm-mig-count{color:var(--dm-ui-text);font-weight:var(--dm-font-weight-bold);margin-right:auto}.dm-inline-migration .dm-mig-range{position:absolute;pointer-events:none;box-sizing:border-box;border:0;background:var(--dm-ui-warning-fill);border-radius:var(--dm-radius-control);z-index:var(--dm-z-local-1)}.dm-inline-migration .dm-mig-range::after{content:"";position:absolute;inset:var(--dm-border-width-strong) 0;border:var(--dm-border-width-thin) dashed var(--dm-ui-warning-edge);border-radius:inherit;pointer-events:none}.dm-inline-migration .dm-mig-range-active{background:var(--dm-ui-warning-fill);z-index:var(--dm-z-local-2)}.dm-inline-migration .dm-mig-range-active::after{border:var(--dm-border-width-strong) dashed var(--dm-ui-warning-edge)}.dm-inline-migration .tile{position:relative;z-index:var(--dm-z-local-3);cursor:grab}.dm-inline-migration .tile.dm-mig-ghost{background:var(--dm-ui-surface)!important;border:var(--dm-border-width-thin) dashed var(--dm-ui-warning-edge)!important;color:var(--dm-ui-text)!important;box-shadow:none}.dm-inline-migration .tile.dm-mig-picked{--dm-tile-selection-ring:var(--dm-ui-warning-edge);outline:var(--dm-border-width-strong) solid var(--dm-ui-warning-edge)!important;outline-offset:var(--dm-unit)}.dm-inline-migration [data-mig-allowed]{outline:var(--dm-unit) dashed var(--dm-ui-warning-edge);outline-offset:calc(-1 * var(--dm-unit));background:var(--dm-ui-warning-fill)!important;cursor:pointer}.dm-inline-migration .gap-place[data-mig-allowed]{min-height:var(--chapter-insert-gap)}.dm-inline-migration .board-shift{position:relative;isolation:isolate}.dm-inline-migration .dm-mig-ranges{position:absolute;inset:0;pointer-events:none;z-index:var(--dm-z-local-behind)}.dm-inline-migration .toolbar-actions,.dm-inline-migration .grid-chapter-rail,.dm-inline-migration .dock{opacity:var(--dm-intensity-medium)}.dm-inline-migration .dm-inline-mig-bar button:disabled{opacity:var(--dm-intensity-moderate)}html[data-theme=light] .dm-inline-mig-bar{background:var(--dm-ui-surface);color:var(--dm-ui-text)}html[data-theme=light] .dm-mig-count{color:var(--dm-ui-text)}
+
+.dm-inline-migration .dm-mig-wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:var(--dm-z-local-3);overflow:visible;color:var(--dm-ui-text)}.dm-mig-wires line{fill:none;stroke-linejoin:round;stroke:currentColor;stroke-width:var(--dm-border-width-strong);stroke-linecap:round;vector-effect:non-scaling-stroke}html[data-theme=light] .dm-mig-wires{color:var(--dm-ui-text)}
+
+.dm-mig-wires circle{fill:currentColor}
+
+/* Active migration is an ordinary editable workspace. */
+.dm-working-migration .toolbar-actions,.dm-working-migration .grid-chapter-rail,.dm-working-migration .dock{opacity:1}.dm-working-migration .dm-mig-range{pointer-events:none}
+
+/* Empty interchapter spaces stay available but do not occupy a chapter-sized area. */
+.chapter.migration-gap-empty:last-child{flex-grow:0}.migration-gap-empty>.chapter-middle{min-height:calc(var(--dm-migration-empty-board-min-height) + 2 * var(--dm-space-tight))!important;padding:var(--dm-space-tight) 0}.migration-gap-empty>.chapter-left,.migration-gap-empty>.chapter-right{padding:var(--dm-space-tight) var(--dm-space-standard)}.migration-gap-empty .chapter-desc{min-height:var(--dm-chapter-description-min-height);height:var(--dm-chapter-description-min-height);padding:var(--dm-space-tight)}.migration-gap-empty .empty-lane-name{max-height:calc(var(--dm-migration-empty-board-min-height) - 2 * var(--dm-space-micro));top:var(--dm-space-tight)}.migration-gap-empty .board-shift{min-height:var(--dm-migration-empty-board-min-height)}
+
+/* Podczas migracji wysokość sekcji wyznacza plansza, nie boczne podsumowanie. */
+.dm-inline-migration .chapter:not(.graph-project)>.chapter-right{contain:size;min-height:0;overflow-y:auto;overflow-x:hidden}
+
+/* New-project choice: native radios, visual examples, no custom selection logic. */
+.dm-migration-dialog .dm-new-types{min-width:0;margin:0;padding:var(--dm-space-standard) var(--dm-space-section) var(--dm-space-section);border:0}
+.dm-new-type-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--dm-space-standard)}
+.dm-migration-dialog .dm-new-type-option{display:flex;flex-direction:column;gap:var(--dm-space-standard);min-width:0;padding:var(--dm-space-section);border-radius:var(--dm-radius-control);cursor:pointer}
+.dm-new-type-option:has(input:checked){background:var(--dm-ui-hover)}
+.dm-new-type-heading{display:flex;align-items:center;gap:var(--dm-space-standard)}.dm-new-type-heading input{margin:0;flex:none;accent-color:var(--dm-ui-control-on)}
+.dm-new-type-preview{display:block;width:100%;height:auto;background:var(--dm-ui-insert);border-radius:var(--dm-radius-control)}
+.dm-new-type-description{display:block;line-height:var(--dm-line-body);overflow-wrap:anywhere}
+.dm-migration-dialog .dm-new-migration-note{margin:var(--dm-space-section) 0}
+@media(max-width:620px){.dm-new-type-options{grid-template-columns:minmax(0,1fr)}.dm-new-type-preview{max-width:var(--dm-new-type-preview-max-width);align-self:center}}
+
+/* Presentation-only bands for straight migration connectors. */
+.dm-inline-migration .cell.dm-mig-wire-cell{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--dm-mig-lanes);align-content:center;align-items:center;gap:0}
+.dm-inline-migration .dm-mig-wire-cell>.tile{grid-row:var(--dm-mig-lane);grid-column:1;align-self:center;min-width:0}
+.dm-inline-migration .cell.dm-mig-wire-flip-cell{width:var(--dm-mig-cell-width);grid-template-columns:var(--dm-mig-lanes);grid-template-rows:auto;column-gap:var(--dm-grid-migration-lane-gap)}
+.dm-inline-migration .dm-mig-wire-flip-cell>.tile{grid-row:1;grid-column:var(--dm-mig-lane)}
+.dm-inline-migration .flip-cells[style*="--dm-mig-flip-cols"]{grid-template-columns:var(--dm-mig-flip-cols)!important}
+
+/* Migration direction: reuse the project-type illustrations. */
+.dm-migration-type-comparison{display:grid;grid-template-columns:minmax(0,1fr) var(--dm-board-compact-control-size) minmax(0,1fr);align-items:center;gap:var(--dm-space-standard);margin:0 0 var(--dm-space-section)}
+.dm-migration-type-example{display:flex;flex-direction:column;align-items:stretch;gap:var(--dm-space-standard);min-width:0;margin:0;padding:var(--dm-space-standard)}
+.dm-migration-type-example figcaption{font-weight:var(--dm-font-weight-bold);text-align:center}
+.dm-migration-type-arrow{font-size:var(--dm-icon-size);text-align:center;line-height:var(--dm-line-icon)}
+@media(max-width:620px){.dm-migration-type-comparison{gap:var(--dm-space-tight);grid-template-columns:minmax(0,1fr) var(--dm-icon-standard) minmax(0,1fr)}.dm-migration-type-example{padding:var(--dm-space-tight)}.dm-migration-type-arrow{font-size:var(--dm-icon-size)}}
+
+/* Each section owns its leading divider. The layout supplies the surface geometry. */
+.app .dm-section-surface{
+ --dm-section-fill:var(--dm-board-chapter-fill);
+ background:var(--dm-section-fill);
+ border-block-start:var(--dm-board-guide-width) solid var(--dm-board-frame-color);
+ border-block-end:0;
+}
+.app .dm-section-surface.dm-section-gap{--dm-section-fill:var(--dm-board-between-fill)}
+.app:not(.graph-mode-active) .grid-chapter-zone{grid-template-rows:minmax(0,1fr);flex-grow:0}
+html[data-theme] .app .grid-chapter-zone>:is(.chapter-left,.chapter-middle,.chapter-right){background:var(--dm-section-fill)}
+/* Summary text must remain legible on the contextual light-theme surface. */
+html[data-theme="light"] .app :is(.grid-chapter-zone>.chapter-right,.graph-project .graph-chapter-inspector){--dm-ui-secondary:var(--dm-ui-text)}
+/* In dark chapters the ordinary field color equals the chapter surface. */
+html[data-theme="dark"] .app :is(.grid-chapter-zone:not(.dm-section-gap)>.chapter-right,.graph-project .graph-chapter-inspector-right:not(.dm-section-gap)){--dm-ui-field:var(--dm-ui-hover)}
+.app:not(.graph-mode-active) .grid-chapter-zone>:is(.chapter-left,.chapter-middle,.chapter-right,.grid-chapter-rail){grid-row:1;min-height:0}
+.app:not(.graph-mode-active) .grid-chapter-zone>.chapter-left{display:flex;flex-direction:column;min-width:0}
+.app:not(.graph-mode-active) .grid-chapter-zone .chapter-bar{display:flex;flex-direction:column;min-height:0;background:transparent;border:0;flex:none;border-radius:var(--dm-radius-control)}
+.app:not(.graph-mode-active) .grid-chapter-zone .chapter-bar.active{background:var(--dm-ui-selected)}
+.app:not(.graph-mode-active) .grid-chapter-zone .chapter-seg{padding:0;border:0;min-width:0}
+.app:not(.graph-mode-active) .grid-chapter-zone .chapter-bar .chapter-seg.middle{padding:0}
+.app:not(.graph-mode-active) .grid-chapter-zone .chapter-seg.right:empty{display:none}
+.app:not(.graph-mode-active) .grid-chapter-zone .chapter-title{display:block;white-space:normal;overflow-wrap:anywhere;min-width:0;width:100%;min-height:var(--dm-chapter-title-line-box);line-height:var(--dm-line-body)}
+.app:not(.graph-mode-active) .grid-chapter-zone .chapter-title .edit-input{min-width:0;width:100%}
+.app:not(.graph-mode-active) .grid-chapter-zone .chapter-title.is-empty:not(:has(input))::before{content:'Nazwa rozdziału';opacity:var(--dm-intensity-medium)}
+/* Both section layouts give the description the remaining side-panel space. */
+.app:not(.graph-mode-active) .grid-chapter-zone .chapter-desc,
+.graph-mode-active .graph-project .graph-chapter-inspector-left .chapter-desc{
+ flex:1 1 var(--dm-chapter-description-min-height);min-height:var(--dm-chapter-description-min-height);height:0;
+}
+.app:not(.graph-mode-active) .grid-chapter-zone.is-collapsed>.chapter-left{display:flex!important}
+.app:not(.graph-mode-active) .grid-chapter-zone.is-collapsed .chapter-desc{display:none!important}
+.app:not(.graph-mode-active) .upper-shell.left-collapsed .grid-chapter-zone .chapter-bar{display:flex!important;align-items:center;width:100%;padding:var(--dm-space-tight) 0}
+.app:not(.graph-mode-active) .upper-shell.left-collapsed .grid-chapter-zone .chapter-seg.left{padding:0;justify-content:center}
+.app:not(.graph-mode-active) .upper-shell.left-collapsed .grid-chapter-zone .chapter-seg:is(.middle,.right){display:none}
+.app:not(.graph-mode-active) .grid-chapter-zone.migration-gap-empty .chapter-desc{flex:1 1 var(--dm-board-compact-control-size);min-height:var(--dm-board-compact-control-size);height:0}
+
+/* SIATKA: chapter controls stay in the description column. */
+.app:not(.graph-mode-active) .grid-chapter-zone>.chapter-left{padding:var(--dm-space-standard);gap:var(--dm-space-standard)}
+.app:not(.graph-mode-active) .grid-chapter-zone .chapter-bar{gap:var(--dm-space-tight);align-items:stretch}
+.app:not(.graph-mode-active) .grid-chapter-zone .chapter-seg.left{gap:var(--dm-space-tight);flex-wrap:nowrap;min-height:var(--dm-board-compact-control-size)}
+.app:not(.graph-mode-active) .grid-chapter-zone .chapter-index{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.app:not(.graph-mode-active) .grid-chapter-zone .grid-chapter-menu{margin-inline-start:auto;flex:0 0 var(--dm-board-compact-control-size);display:grid;place-items:center;width:var(--dm-board-compact-control-size);height:var(--dm-board-compact-control-size);padding:0;border:0;background:transparent;color:inherit;border-radius:var(--dm-radius-control);font-size:var(--dm-icon-size);line-height:var(--dm-line-icon)}
+.app:not(.graph-mode-active) .grid-chapter-zone .grid-chapter-menu:is(:hover,[aria-expanded=true]){background:var(--dm-ui-hover)}
+.app:not(.graph-mode-active) .grid-chapter-zone.migration-gap .chapter-index{display:none}
+.app:not(.graph-mode-active) .grid-chapter-zone.migration-gap .chapter-title{font-weight:var(--dm-font-weight-semibold);font-size:var(--dm-font-size-body);opacity:var(--dm-intensity-high)}
+.app:not(.graph-mode-active) .grid-chapter-zone.migration-gap .chapter-desc:placeholder-shown:not(:focus):not(.dm-desc-open){display:none}
+.app:not(.graph-mode-active) .grid-chapter-zone.migration-gap-empty>.chapter-left{padding:var(--dm-space-standard) var(--dm-space-standard);gap:var(--dm-space-tight)}
+.app:not(.graph-mode-active) .upper-shell.left-collapsed .grid-chapter-zone .grid-chapter-menu{display:none}
+
+/* Empty interchapter spaces occupy only the boundary action; data remains intact. */
+.app:not(.graph-mode-active) .grid-chapter-zone.migration-gap-empty:not(.dm-gap-expanded){grid-template-rows:var(--chapter-insert-gap);min-height:0;height:calc(var(--chapter-insert-gap) + var(--dm-border-width-thin));flex:0 0 calc(var(--chapter-insert-gap) + var(--dm-border-width-thin));position:relative}
+.app:not(.graph-mode-active) .grid-chapter-zone.migration-gap-empty:not(.dm-gap-expanded)>:is(.chapter-left,.chapter-middle){display:none!important}
+.upper-shell .grid-empty-gap-plus{grid-column:1;grid-row:1;justify-self:end;align-self:center;height:var(--dm-rail-width);border-radius:var(--dm-radius-control)}
+.grid-rail-integrated .grid-empty-gap-plus{grid-column:2;justify-self:center;z-index:var(--dm-z-local-6)}
+.upper-shell:not(.grid-rail-integrated) .grid-empty-gap-plus:hover,.grid-empty-gap-plus[aria-expanded=true]{background:var(--dm-ui-hover)}
+.dm-gap-expanded>.grid-empty-gap-plus{display:none}
+
+/* Empty track: one continuous stripe and one sticky title, as in GRAF. */
+.grid-rail-integrated .upper-scroll{position:relative}
+.grid-rail-integrated .grid-empty-lane-overlay{position:absolute;top:0;left:calc(var(--left) + var(--grid-rail-width));right:var(--right);overflow:clip;pointer-events:none;z-index:var(--dm-z-local-3)}
+.grid-empty-lane-labels{position:relative;height:100%;pointer-events:none}
+.grid-rail-integrated .grid-chapter-zone .board-shift>.empty-lane{top:0;bottom:0;border:0;border-radius:0}
+
+.grid-empty-lane-bridge{display:none;grid-column:3;grid-row:1;position:relative;overflow:hidden;pointer-events:none;z-index:var(--dm-z-local-1)}
+/* Cover the section border only inside empty tracks; preserve all drop targets. */
+.grid-rail-integrated .grid-chapter-zone>.grid-empty-lane-bridge{display:block;align-self:start;height:var(--dm-border-width-thin);margin-block-start:calc(-1 * var(--dm-border-width-thin))}
+.grid-rail-integrated .grid-chapter-zone:is(.is-collapsed,.migration-gap-empty:not(.dm-gap-expanded))>.grid-empty-lane-bridge{align-self:stretch;height:auto}
+.grid-empty-lane-bridge-shift{position:absolute;inset:0;pointer-events:none}
+.grid-empty-lane-bridge .empty-lane{border:0;border-radius:0;pointer-events:none}
+
+/* Dropping an event into a collapsed interchapter space. */
+.app:not(.graph-mode-active) .migration-gap-empty.drop:not(.dm-gap-expanded){box-shadow:inset 0 0 0 var(--dm-border-width-strong) var(--dm-color-status-draft);background:var(--dm-ui-warning-fill)!important}
+
+/* In the full vertical grid the boundary gap is the actual rail button target. */
+.app:not(.graph-mode-active) .grid-rail-integrated .grid-chapter-zone>.chapter-middle{padding-block:0}
+/* Side panels scroll rather than manufacture extra chronological space. Keep the
+   collapsed chapter header in normal flow so it remains visible. */
+.app:not(.graph-mode-active) .grid-rail-integrated .grid-chapter-zone:not(.is-collapsed)>:is(.chapter-left,.chapter-right){contain:size;min-height:0;overflow-y:auto;overflow-x:hidden}
+
+/* The summary panel stretches to the whole row, including collapsed sections.
+   Its own border is continuous; spacing belongs inside the scrollable panel. */
+.app:not(.graph-mode-active) .grid-chapter-zone>.chapter-right{grid-column:-2/-1}
+.app:not(.graph-mode-active) .grid-rail-integrated:not(.right-collapsed) .grid-chapter-zone:not(.is-collapsed,.migration-gap-empty:not(.dm-gap-expanded))>.chapter-right{padding-block:calc(2 * var(--dm-space-standard))}
+.app:not(.graph-mode-active) .grid-chapter-zone:is(.is-collapsed,.migration-gap-empty:not(.dm-gap-expanded))>:is(.chapter-right,.grid-chapter-rail){contain:size;min-height:0;padding:0;overflow:hidden}
+.app:not(.graph-mode-active) .grid-chapter-zone:is(.is-collapsed,.migration-gap-empty:not(.dm-gap-expanded))>.grid-chapter-rail{background:transparent}
+.app:not(.graph-mode-active) .grid-chapter-zone:is(.is-collapsed,.migration-gap-empty:not(.dm-gap-expanded))>:is(.chapter-right,.grid-chapter-rail)>*{display:none!important}
+
+/* Common action glyph geometry, with context-specific button sizes. */
+html[data-theme] svg.dm-action-icon{fill:none;stroke:currentColor;stroke-width:var(--dm-icon-stroke);stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex:none}
+html[data-theme] .upper-shell button.dm-rail-action svg.dm-action-icon{display:block;width:var(--dm-board-rail-icon-size);height:var(--dm-board-rail-icon-size);max-height:var(--dm-rail-width);stroke-width:var(--dm-icon-stroke)}
+.context-menu button>.dm-action-icon,.graph-track-picker-create>.dm-action-icon{display:block;width:var(--dm-icon-standard);height:var(--dm-icon-standard);flex:none}
+
+/* Explicit SIATKA camera owns scroll correction, not native scroll anchoring. */
+.app:not(.graph-mode-active) .upper-scroll{overflow-anchor:none}
+
+.dm-grid-drag-ghost.dm-board-drag-ghost{position:fixed;min-width:0;max-width:none;max-height:none;white-space:normal;overflow:hidden;opacity:var(--dm-intensity-full);pointer-events:none}
+.dm-board-drag-group{position:fixed;top:0;left:0;z-index:var(--dm-z-global-drag);pointer-events:none;display:flex;flex-direction:column;}
+.dm-board-drag-group>.dm-board-drag-ghost{position:relative;flex:none;box-shadow:none;}
+
+/* Typografia interfejsu: role wspólne dla wszystkich ekranów. */
+html[data-theme] .app .toolbar :is(.brand-fixed,.project-name,.project-name .edit-input),html[data-theme] :is(.dm-settings-header,.dm-a-top h2,.pdf-dialog h2,.project-switch-dialog h2,.dm-migration-dialog h2,.graph-conflict-dialog h2,.dm-notification-settings h2,.graph-track-picker-title){font-size:var(--dm-type-title-size);font-weight:var(--dm-font-weight-bold);}
+html[data-theme] :is(.panel-cap,.panel-cap-label,.dock-mini-title,.notes-view-tab,.notes-heading,.notes-tab,.dm-demo-banner strong,.dm-a-card h3,.dm-a-label-header h3,.dm-a-writing-block h3,.pdf-subtitle){font-size:var(--dm-type-section-size);font-weight:var(--dm-font-weight-bold);letter-spacing:0;}
+html[data-theme] .graph-mode-active .upper-head .panel-cap.right .summary-cap-title{font-size:var(--dm-type-section-size);font-weight:var(--dm-font-weight-bold);letter-spacing:0;}
+html[data-theme] :is(.notes-view-tab,.notes-heading){line-height:var(--dm-line-compact);}
+
+.dm-new-type-preview text{font-size:var(--dm-preview-label-size);}
+.dm-new-type-preview [data-preview-event]{stroke-opacity:var(--dm-preview-border-opacity);}
+.dm-new-type-preview [data-preview-equal]{stroke-opacity:var(--dm-preview-connection-opacity);}
+.dm-new-type-preview .dm-preview-guides{stroke-opacity:var(--dm-preview-guide-opacity);}
+
+.dm-new-type-preview [data-preview-equal]{stroke-width:var(--dm-preview-connection-width);}
+.dm-board-toggle-icon .dm-icon-strike{stroke-width:var(--dm-icon-stroke);}
+.dm-link-mini-sequence .dm-link-mini-fill{opacity:var(--dm-link-mini-fill-opacity);}

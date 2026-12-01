@@ -1,0 +1,30 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,cpSync,readFileSync,writeFileSync,rmSync,unlinkSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {assemble,build,verifyBuild} from '../scripts/build.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url));
+function isolated(fn){const dir=mkdtempSync(join(tmpdir(),'dm-build-test-'));try{for(const name of ['src','app','package.json'])cpSync(join(root,name),join(dir,name),{recursive:true});fn(dir)}finally{rmSync(dir,{recursive:true,force:true})}}
+const output=r=>join(r,'app/Drabinka_Master.html');
+const src=(r,n)=>join(r,'src',n);
+const modify=(p,fn)=>writeFileSync(p,fn(readFileSync(p,'utf8')));
+const manifest=(r,fn)=>modify(src(r,'manifest.json'),s=>JSON.stringify(fn(JSON.parse(s))));
+const firstCss=r=>src(r,JSON.parse(readFileSync(src(r,'manifest.json'),'utf8')).css[0]);
+const firstJs=r=>src(r,JSON.parse(readFileSync(src(r,'manifest.json'),'utf8')).js[0]);
+function rejectsWithoutWrite(r,mutate,pattern){const old=readFileSync(output(r));mutate();assert.throws(()=>build(r),pattern);assert.deepEqual(readFileSync(output(r)),old)}
+test('BUILD-01: źródła składają się do dystrybuowanego HTML bajt w bajt',()=>{assert.deepEqual(assemble(),readFileSync(output(root)));assert.equal(verifyBuild().bytes,readFileSync(output(root)).length)});
+test('BUILD-02: ponowne składanie jest deterministyczne i nie wymaga istniejącego HTML',()=>isolated(r=>{const old=readFileSync(output(r));unlinkSync(output(r));const a=build(r),b=build(r);assert.deepEqual(a,b);assert.deepEqual(readFileSync(output(r)),old)}));
+test('BUILD-03: kontrola nie naprawia samowolnie starego HTML; build odtwarza źródła',()=>isolated(r=>{const old=readFileSync(output(r));modify(firstCss(r),s=>s+'\n/* QA $& $$ $1 @@DM_JS@@ */\n');assert.throws(()=>verifyBuild(r),/niezgodny/);assert.deepEqual(readFileSync(output(r)),old);build(r);assert.ok(readFileSync(output(r),'utf8').includes('/* QA $& $$ $1 @@DM_JS@@ */'));verifyBuild(r)}));
+test('BUILD-04: ręczna zmiana pliku wynikowego jest wykrywana',()=>isolated(r=>{modify(output(r),s=>s+'\n');assert.throws(()=>verifyBuild(r),/niezgodny/)}));
+test('BUILD-05: brak fragmentu nie niszczy poprzedniego HTML',()=>isolated(r=>rejectsWithoutWrite(r,()=>unlinkSync(firstCss(r)),/ENOENT/)));
+test('BUILD-06: duplikat ścieżki manifestu odrzucony',()=>isolated(r=>rejectsWithoutWrite(r,()=>manifest(r,m=>({...m,css:[...m.css,m.css[0]]})),/powtórzona/)));
+test('BUILD-07: pominięty plik CSS odrzucony',()=>isolated(r=>rejectsWithoutWrite(r,()=>manifest(r,m=>({...m,css:m.css.slice(1)})),/poza manifestem/)));
+test('BUILD-08: ścieżka poza katalogiem źródłowym odrzucona',()=>isolated(r=>rejectsWithoutWrite(r,()=>manifest(r,m=>({...m,js:['../app/Drabinka_Master.html',...m.js]})),/ścieżka/)));
+test('BUILD-09: nieprawidłowy JSON odrzucony',()=>isolated(r=>rejectsWithoutWrite(r,()=>writeFileSync(src(r,'fixtures/feniks.json'),'{'),SyntaxError)));
+test('BUILD-10: błąd składni JS odrzucony',()=>isolated(r=>rejectsWithoutWrite(r,()=>modify(firstJs(r),s=>'const = ;\n'+s),SyntaxError)));
+test('BUILD-11: zamknięcie osadzonej sekcji odrzucone',()=>isolated(r=>rejectsWithoutWrite(r,()=>modify(firstCss(r),s=>s+'/* </style> */'),/zamknięcie/)));
+test('BUILD-12: niezgodna wersja pakietu odrzucona',()=>isolated(r=>rejectsWithoutWrite(r,()=>modify(join(r,'package.json'),s=>JSON.stringify({...JSON.parse(s),version:'0.0.0'})),/wersja/)));
+test('BUILD-13: brak znacznika szablonu odrzucony',()=>isolated(r=>rejectsWithoutWrite(r,()=>modify(src(r,'index.html'),s=>s.replace('@@DM_CSS@@','')),/Znacznik/)));
+test('BUILD-14: nieprawidłowe UTF-8 odrzucone',()=>isolated(r=>rejectsWithoutWrite(r,()=>writeFileSync(firstCss(r),Buffer.from([0xff])),TypeError)));

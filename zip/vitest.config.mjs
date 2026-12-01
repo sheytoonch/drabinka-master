@@ -1,0 +1,2 @@
+import {defineConfig} from 'vitest/config';
+export default defineConfig({test:{include:['tests/{unit,validation,history,solver-oracle,storage,images,validation-extra,performance,analytics,relations-matrix,combinations}.test.mjs','tests/{property,notes-dom}.vitest.mjs'],exclude:['**/node_modules/**','**/.stryker-tmp/**'],testTimeout:30000,reporters:['default'],coverage:{provider:'v8',include:['generated/*.mjs'],reporter:['text','html','json-summary','lcov'],reportsDirectory:'reports/coverage',reportOnFailure:true}}});

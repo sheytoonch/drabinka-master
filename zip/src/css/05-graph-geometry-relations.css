@@ -1,0 +1,788 @@
+/* === B05 GRAF: geometria, relacje i rozdziały === */
+/* Stabilne przewijanie jest zarządzane przez graf, nie przez natywne scroll anchoring. */
+.graph-mode-active .upper-scroll{overflow-anchor:none;}
+.graph-wires{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:var(--dm-z-local-0);color:var(--dm-color-status-unset);}
+.graph-wire-local{fill:none;stroke:currentColor;stroke-width:var(--dm-border-width-thin);opacity:var(--dm-intensity-high);}
+.graph-wire-before{--dm-before-wire-paint:color-mix(in srgb,var(--graph-source-color,var(--dm-color-plan)) calc(var(--dm-intensity-high) * 100%),var(--dm-color-ink-light));fill:none;stroke:var(--dm-before-wire-paint);stroke-width:var(--dm-border-width-strong);stroke-linecap:round;stroke-linejoin:round;marker-start:none;marker-mid:none;marker-end:none;}
+html[data-theme="light"] .graph-wire-before{--dm-before-wire-paint:color-mix(in srgb,var(--graph-source-color,var(--dm-color-plan)) calc(var(--dm-intensity-high) * 100%),var(--dm-color-field-hover-dark));}
+.graph-wire-equal{fill:none;stroke:currentColor;stroke-width:var(--dm-border-width-strong);opacity:var(--dm-intensity-high);stroke-linejoin:round;stroke-linecap:round;marker-start:none;marker-mid:none;marker-end:none;}
+/* dwie gładkie krawędzie Béziera wyznaczają bezszwową wstęgę
+   o szerokości 5→1 px. Zewnętrzny path jest wypełniony, bo sam SVG stroke
+   nie obsługuje zmiennej grubości. Relacje equal pozostają liniami. */
+.graph-wires .graph-wire-before{fill:var(--dm-before-wire-paint);stroke:none;stroke-width:0;marker-start:none;marker-mid:none;marker-end:none;}
+
+.graph-wires .graph-wire-local{fill:currentColor;stroke:none;stroke-width:0;marker-start:none;marker-mid:none;marker-end:none;}
+
+
+/* Chwilowy cel nawigacji z menu etykiety - bez zmiany wymiarów wpisu. */
+.wiki-entry-heading.wiki-target-flash{
+ --wiki-flash-bg: var(--dm-ui-highlight-fill);
+ --wiki-flash-edge: var(--dm-ui-highlight-edge);
+ border-radius:var(--dm-radius-control);
+ animation:wiki-target-pulse var(--dm-motion-arrival-duration) var(--dm-motion-easing) 1;
+}
+html[data-theme="dark"] .wiki-entry-heading.wiki-target-flash{
+ --wiki-flash-bg:var(--dm-ui-highlight-fill);
+ --wiki-flash-edge:var(--dm-ui-highlight-edge);
+}
+@keyframes wiki-target-pulse{
+ 0%,100%{background-color:transparent;box-shadow:inset 0 0 0 var(--dm-border-width-strong) transparent;}
+ 35%,65%{background-color:var(--wiki-flash-bg);box-shadow:inset 0 0 0 var(--dm-border-width-strong) var(--wiki-flash-edge);}
+}
+@media(prefers-reduced-motion:reduce){
+ .wiki-entry-heading.wiki-target-flash{animation:none;background-color:var(--wiki-flash-bg);box-shadow:inset 0 0 0 var(--dm-border-width-strong) var(--wiki-flash-edge);}
+}
+
+.notes-editor .note-image-drop-before,.wiki-editor .note-image-drop-before{box-shadow:0 calc(-1 * var(--dm-border-width-strong)) 0 var(--dm-color-plan);}
+.notes-editor .note-image-drop-after,.wiki-editor .note-image-drop-after{box-shadow:0 var(--dm-border-width-strong) 0 var(--dm-color-plan);}
+
+@media(max-width:1080px){.app-footer-license{display:none}}
+@media(max-width:620px){.app-footer-date{display:none}}
+@media(max-width:480px){.app-footer .project-timer{display:none}}
+@media(max-width:480px){.app-footer-name{display:none}}
+
+/* Duże sekcje dokumentu, bez zmian w bibliotece etykiet. */
+.wiki-heading-row{background:color-mix(in srgb,var(--wiki-category-color) calc(var(--dm-intensity-moderate) * 100%),var(--dm-color-ink-light));border-radius:var(--dm-radius-control);padding:var(--dm-space-standard) var(--dm-space-standard);margin:0 0 var(--dm-space-section);}
+.wiki-heading-row>h1{font-size:var(--dm-doc-subheading);line-height:var(--dm-line-body);font-weight:var(--dm-font-weight-bold);margin:0;overflow-wrap:anywhere;}
+html[data-theme="dark"] .wiki-heading-row{background:color-mix(in srgb,var(--wiki-category-color) calc(var(--dm-intensity-moderate) * 100%),var(--dm-color-chapter-dark));}
+.wiki-entry-heading>h2{font-size:var(--dm-doc-subheading);line-height:var(--dm-line-body);font-weight:var(--dm-font-weight-bold);margin:0;overflow-wrap:anywhere;}
+.wiki-label-select{display:block;width:100%;border:0;padding:var(--dm-space-tight) 0;text-align:left;background:transparent;color:inherit;font:inherit;overflow-wrap:anywhere;cursor:pointer;}
+.wiki-label-select:hover{text-decoration:underline;text-underline-offset:var(--dm-space-tight);}
+.wiki-label-select:focus-visible{outline:var(--dm-border-width-strong) solid var(--dm-ui-focus);outline-offset:var(--dm-border-width-thin);border-radius:var(--dm-radius-control);}
+.wiki-entry-heading.label-focus{border-radius:var(--dm-radius-control);background:color-mix(in srgb,var(--label-focus-color) calc(var(--dm-intensity-low) * 100%),var(--dm-ui-highlight-fill));box-shadow:var(--dm-warning-ring);color:var(--dm-ui-text);}
+html[data-theme="dark"] .wiki-entry-heading.label-focus{background:color-mix(in srgb,var(--label-focus-color) calc(var(--dm-intensity-low) * 100%),var(--dm-ui-highlight-fill));box-shadow:var(--dm-warning-ring);color:var(--dm-ui-text);}
+
+/* Nagłówki sekcji i pierwszy poziom spisu treści tylko w panelu dokumentu. */
+.notes-panel .notes-section-top{background:var(--dm-ui-surface);border-radius:var(--dm-radius-control);padding:var(--dm-space-standard) var(--dm-space-standard);margin:0 0 var(--dm-space-section);box-sizing:border-box;}
+.notes-panel .notes-section-top .notes-section-name{font-size:var(--dm-doc-subheading);font-weight:var(--dm-font-weight-bold);overflow-wrap:anywhere;white-space:normal;}
+html[data-theme="dark"] .notes-panel .notes-section-top{background:var(--dm-ui-surface);}
+.notes-panel .notes-outline-item[data-outline-section]{background:var(--dm-ui-surface);border-radius:var(--dm-radius-control);margin-top:var(--dm-space-standard);white-space:normal;overflow-wrap:anywhere;}
+.notes-panel .notes-outline-item[data-outline-section="wiki"]{background:color-mix(in srgb,var(--wiki-category-color) calc(var(--dm-intensity-moderate) * 100%),var(--dm-color-ink-light));}
+html[data-theme="dark"] .notes-panel .notes-outline-item[data-outline-section]{background:var(--dm-ui-surface);}
+html[data-theme="dark"] .notes-panel .notes-outline-item[data-outline-section="wiki"]{background:color-mix(in srgb,var(--wiki-category-color) calc(var(--dm-intensity-moderate) * 100%),var(--dm-color-chapter-dark));}
+.notes-panel .notes-outline-item[data-outline-section]:hover,.notes-panel .notes-outline-item[data-outline-section]:focus-visible,.notes-panel .notes-outline-item[data-outline-section][aria-current="location"]{background:var(--dm-ui-field);color:var(--dm-ui-text);}
+html[data-theme="dark"] .notes-panel .notes-outline-item[data-outline-section]:hover,html[data-theme="dark"] .notes-panel .notes-outline-item[data-outline-section]:focus-visible,html[data-theme="dark"] .notes-panel .notes-outline-item[data-outline-section][aria-current="location"]{background:var(--dm-ui-field);color:var(--dm-ui-text);}
+.notes-panel .notes-search-current>.notes-section-top{background:var(--dm-ui-field);}
+html[data-theme="dark"] .notes-panel .notes-search-current>.notes-section-top{background:var(--dm-ui-field);}
+.graph-node{position:absolute;z-index:var(--dm-z-local-1);min-width:0;box-sizing:border-box;}
+.graph-node .tile{width:100%;height:auto;min-height:var(--dm-graph-node-min-height);
+ /* Cienki obrys: SOLID używa natywnego border, a DASHED jednej ścieżki
+   SVG ciągłej również na zaokrąglonych rogach. Oba mają wspólną grubość. */
+ --dm-graph-line-color:color-mix(in srgb,var(--tile-accent) calc(var(--dm-intensity-high) * 100%),var(--dm-color-border-dark));
+ border:var(--dm-tile-border-width) solid var(--dm-graph-line-color);
+}
+html[data-theme="dark"] .graph-node .tile{
+ --dm-graph-line-color:color-mix(in srgb,var(--tile-accent) calc(var(--dm-intensity-high) * 100%),var(--dm-color-ink-light));
+ border-color:var(--dm-graph-line-color);
+}
+.graph-node .tile.selected{
+ --dm-graph-line-color:color-mix(in srgb,var(--tile-accent) calc(var(--dm-intensity-full) * 100%),var(--dm-color-ink-light));
+}
+.app .graph-node.graph-uncertain .tile{border-color:transparent;}
+.graph-node .graph-tile-outline{
+ position:absolute;inset:calc(-1 * var(--dm-tile-border-width));width:calc(100% + 2 * var(--dm-tile-border-width));height:calc(100% + 2 * var(--dm-tile-border-width));overflow:visible;
+ pointer-events:none;user-select:none;z-index:var(--dm-z-local-1);
+}
+.graph-node .graph-tile-outline rect{
+ x:calc(var(--dm-tile-border-width) / 2);y:calc(var(--dm-tile-border-width) / 2);width:calc(100% - var(--dm-tile-border-width));height:calc(100% - var(--dm-tile-border-width));
+ rx:calc(var(--dm-tile-radius) - var(--dm-tile-border-width) / 2);ry:calc(var(--dm-tile-radius) - var(--dm-tile-border-width) / 2);
+ fill:none;stroke:var(--dm-graph-line-color);
+ stroke-width:var(--dm-tile-border-width);vector-effect:non-scaling-stroke;
+ stroke-linejoin:round;
+}
+/* Kreska 9 px / przerwa 8 px na całym obrysie, także na narożnikach. */
+.graph-node.graph-uncertain .graph-tile-outline rect{stroke-dasharray:var(--dm-space-standard) var(--dm-space-standard);}
+.graph-node.graph-certain .graph-tile-outline,
+.app.graph-borders-uniform .graph-node .graph-tile-outline{display:none;}
+/* W trybie jednolitym każdy kafelek wraca do natywnego obrysu 1 px. */
+.app.graph-borders-uniform .graph-node .tile{border-style:solid;border-color:var(--dm-graph-line-color);}
+/* Zachowanie specjalnego obrysu dla zgłaszanego konfliktu relacji. */
+.graph-node.graph-conflict-node .graph-tile-outline{display:none;}
+/* Testowy identyfikator wydarzenia: sam tekst na środku górnego obrysu.
+   Nie jest częścią treści, nie dodaje wysokości i nie przechwytuje kliknięć. */
+.tile-index{
+ position:absolute;top:calc(-1 * var(--dm-radius-control));left:50%;transform:translateX(-50%);
+ z-index:var(--dm-z-local-4);pointer-events:none;user-select:none;white-space:nowrap;
+ padding:0 var(--dm-space-tight);margin:0;border:0;border-radius:0;box-shadow:none;
+ background:color-mix(in srgb, var(--tile-accent) calc(var(--dm-intensity-medium) * 100%), var(--dm-ui-field));
+ color:var(--dm-ui-text);font:var(--dm-font-weight-regular) var(--dm-font-size-small)/var(--dm-line-compact) var(--dm-font-family-ui);
+ letter-spacing:normal;
+}
+.graph-node .tile-index{top:calc(-1 * (var(--dm-radius-control) + var(--dm-tile-border-width)));}
+html[data-theme="dark"] .tile-index{
+ background:color-mix(in srgb, var(--tile-accent) calc(var(--dm-intensity-low) * 100%), var(--dm-ui-field));
+ color:var(--dm-ui-text);
+}
+/* Wspólna linia bazowa oznaczenia i nazwy wątku (także przy zoomie
+   i zawijaniu długiej nazwy). Bez osobnych rozmiarów fontu ani flex-itemów. */
+.track-head .qa-track-label{
+ display:block;flex:1;min-width:0;overflow:hidden;overflow-wrap:anywhere;
+ font:var(--dm-font-weight-semibold) var(--dm-font-size-body)/var(--dm-line-body) var(--dm-font-family-ui);
+}
+.track-head .qa-track-label .editable{
+ display:inline;font:inherit;line-height:inherit;overflow:visible;
+ overflow-wrap:anywhere;word-break:normal;
+}
+.track-head .qa-track-prefix{
+ display:inline;white-space:nowrap;font-size:inherit;font-weight:var(--dm-font-weight-bold);line-height:inherit;
+ opacity:var(--dm-intensity-high);pointer-events:none;user-select:none;
+}
+.track-head.is-empty .track-options.qa-track-empty-code{
+ font:var(--dm-font-weight-bold) var(--dm-font-size-body)/var(--dm-line-body) var(--dm-font-family-ui);
+}
+/* Dyskretne oznaczenia kolejności kliknięć (nie kolejności kolumn). */
+.graph-node.graph-choice-one .tile, .graph-node.graph-choice-two .tile{outline:var(--dm-border-width-strong) solid color-mix(in srgb, var(--tile-accent) calc(var(--dm-intensity-high) * 100%), var(--dm-ui-border));outline-offset:var(--dm-border-width-thin);}
+.graph-node.graph-choice-one .tile:focus-within, .graph-node.graph-choice-two .tile:focus-within, .graph-node.graph-choice-more .tile:focus-within{outline:var(--dm-border-width-strong) solid color-mix(in srgb, var(--tile-accent) calc(var(--dm-intensity-high) * 100%), var(--dm-ui-border))!important;outline-offset:var(--dm-border-width-thin);}
+html[data-theme="light"] .graph-node.graph-choice-one .tile:focus-within, html[data-theme="light"] .graph-node.graph-choice-two .tile:focus-within, html[data-theme="light"] .graph-node.graph-choice-more .tile:focus-within{outline-color:color-mix(in srgb, var(--tile-accent) calc(var(--dm-intensity-high) * 100%), var(--dm-ui-border))!important;}
+html[data-theme="light"] .graph-node.graph-choice-one .tile, html[data-theme="light"] .graph-node.graph-choice-two .tile{outline-color:color-mix(in srgb, var(--tile-accent) calc(var(--dm-intensity-high) * 100%), var(--dm-ui-border));}
+.graph-node[data-graph-choice].graph-choice-one::after, .graph-node[data-graph-choice].graph-choice-two::after{content:attr(data-graph-choice);position:absolute;right:calc(-1 * calc(var(--dm-icon-standard) / 2));top:calc(-1 * calc(var(--dm-icon-standard) / 2));width:var(--dm-icon-standard);height:var(--dm-icon-standard);border-radius:50%;display:grid;place-items:center;color:var(--dm-ui-text);font:bold var(--dm-font-size-small)/var(--dm-line-icon) var(--dm-font-family-ui);z-index:var(--dm-z-local-5);pointer-events:none;box-shadow:var(--dm-shadow-low);}
+.graph-node.graph-choice-one::after{background:var(--tile-accent);}
+.graph-node.graph-choice-two::after{background:var(--tile-accent);}
+.graph-tool:disabled{opacity:var(--dm-intensity-moderate);cursor:default;}
+/* Lokalny wybór jednej z trzech relacji; poza przepływem grafu. */
+.graph-link-popover{position:fixed;z-index:var(--dm-z-global-menu);box-sizing:border-box;width:min(var(--dm-floating-panel-width),var(--dm-floating-available-width));max-height:var(--dm-floating-available-height);overflow:auto;padding:var(--dm-space-section);border-radius:var(--dm-radius-panel);background:var(--dm-ui-surface);color:var(--dm-ui-text);border:var(--dm-border-width-thin) solid var(--dm-ui-border);box-shadow:var(--dm-shadow-raised);font:var(--dm-font-size-body)/var(--dm-line-body) var(--dm-font-family-ui);}
+.graph-link-popover-title{display:flex;align-items:center;justify-content:space-between;gap:var(--dm-space-standard);margin-bottom:var(--dm-space-standard);}
+.graph-link-close{background:transparent;border:0;color:inherit;font-size:var(--dm-icon-size);line-height:var(--dm-line-icon);cursor:pointer;padding:0 var(--dm-space-tight);border-radius:var(--dm-radius-control);}
+.graph-link-close:hover{background:var(--dm-ui-hover);}
+.graph-link-pair{--dm-link-pair-gap:var(--dm-space-standard);display:flex;gap:var(--dm-link-pair-gap);align-items:center;margin-bottom:var(--dm-space-standard);min-width:0;}
+.graph-link-name{min-width:0;max-width:calc((100% - var(--dm-link-pair-gap)) / 2);padding:var(--dm-space-tight) var(--dm-space-standard);border-radius:var(--dm-radius-control);border:var(--dm-border-width-thin) solid color-mix(in srgb,var(--link-color,var(--dm-ui-accent)) calc(var(--dm-intensity-high) * 100%),var(--dm-ui-border));background:color-mix(in srgb,var(--link-color,var(--dm-ui-accent)) calc(var(--dm-intensity-low) * 100%),var(--dm-ui-field));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.graph-link-name b{display:inline-grid;place-items:center;width:var(--dm-icon-standard);height:var(--dm-icon-standard);margin-right:var(--dm-space-tight);border-radius:50%;color:var(--dm-ui-text);background:var(--dm-ui-surface);font-size:var(--dm-font-size-small);font-weight:var(--dm-font-weight-bold);}
+.graph-link-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--dm-space-standard);}
+.graph-link-mini{position:relative;width:var(--dm-link-mini-width);height:var(--dm-link-mini-height);max-width:100%;border-radius:var(--dm-radius-control);}
+.graph-link-mini-node{position:absolute;width:var(--dm-link-mini-node-width);height:var(--dm-link-mini-node-height);display:grid;place-items:center;border-radius:var(--dm-radius-control);color:var(--dm-ui-text);font-weight:var(--dm-font-weight-bold);font-size:var(--dm-font-size-body);box-shadow:var(--dm-shadow-low);}
+.graph-link-mini-node.one{left:var(--dm-link-mini-inset);background:var(--dm-ui-surface);border:var(--dm-border-width-thin) solid var(--dm-ui-border);}
+.graph-link-mini-node.two{right:var(--dm-link-mini-inset);background:var(--dm-ui-surface);border:var(--dm-border-width-thin) solid var(--dm-ui-border);}
+.graph-link-mini-line{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--dm-ui-border);stroke-width:var(--dm-border-width-strong);stroke-linecap:round;pointer-events:none;}
+.graph-link-error{margin:var(--dm-space-standard) 0 0;color:var(--dm-ui-error-text);font-size:var(--dm-font-size-body);line-height:var(--dm-line-body);}
+.graph-link-remove svg{width:var(--dm-icon-standard);height:var(--dm-icon-standard);flex:none;}
+.graph-link-remove small{display:block;margin-top:var(--dm-space-micro);font-size:var(--dm-font-size-small);font-weight:var(--dm-font-weight-regular);color:inherit;opacity:var(--dm-intensity-high);}
+.graph-tool.graph-tool-active{background:var(--dm-ui-surface)!important;color:var(--dm-ui-text)!important;}
+.graph-node.graph-choice-more .tile{outline:var(--dm-border-width-strong) solid color-mix(in srgb, var(--tile-accent) calc(var(--dm-intensity-high) * 100%), var(--dm-ui-border));outline-offset:var(--dm-border-width-thin);}
+html[data-theme="light"] .graph-node.graph-choice-more .tile{outline-color:color-mix(in srgb, var(--tile-accent) calc(var(--dm-intensity-high) * 100%), var(--dm-ui-border));}
+.graph-node[data-graph-choice].graph-choice-more::after{content:attr(data-graph-choice);position:absolute;right:calc(-1 * calc(var(--dm-icon-standard) / 2));top:calc(-1 * calc(var(--dm-icon-standard) / 2));width:var(--dm-icon-standard);height:var(--dm-icon-standard);border-radius:50%;display:grid;place-items:center;background:var(--tile-accent);color:var(--dm-ui-text);font:bold var(--dm-font-size-small)/var(--dm-line-icon) var(--dm-font-family-ui);z-index:var(--dm-z-local-5);pointer-events:none;}
+html[data-theme="light"] .graph-link-popover{background:var(--dm-ui-surface);color:var(--dm-ui-text);border-color:var(--dm-ui-border);box-shadow:var(--dm-shadow-raised);}
+html[data-theme="light"] .graph-link-name{background:color-mix(in srgb,var(--link-color,var(--dm-ui-accent)) calc(var(--dm-intensity-low) * 100%),var(--dm-ui-field));border-color:color-mix(in srgb,var(--link-color,var(--dm-ui-accent)) calc(var(--dm-intensity-high) * 100%),var(--dm-ui-border));}
+html[data-theme="light"] .graph-link-error{color:var(--dm-ui-error-text);}
+
+
+.graph-node.drop{outline:var(--dm-border-width-strong) dashed var(--dm-ui-accent);outline-offset:var(--dm-border-width-thin);border-radius:var(--dm-radius-control);}
+
+.graph-project{grid-template-rows:minmax(0,1fr);min-height:100%;}
+.graph-project .chapter-middle{min-height:100%;padding:0;overflow:clip;}
+.graph-project .chapter-left, .graph-project .chapter-right{min-height:100%;}
+.graph-project .graph-board{min-height:100%;cursor:crosshair;}
+.graph-lane{position:absolute;top:0;bottom:0;z-index:var(--dm-z-local-0);box-sizing:border-box;--lane-dot:color-mix(in srgb,var(--track-color) calc(var(--dm-intensity-low) * 100%),transparent);background-color:transparent;background-image:linear-gradient(to bottom,var(--lane-dot) 0 var(--dm-unit),transparent var(--dm-unit) calc(var(--dm-space-tight) + var(--dm-board-guide-width))),linear-gradient(to bottom,var(--lane-dot) 0 var(--dm-unit),transparent var(--dm-unit) calc(var(--dm-space-tight) + var(--dm-board-guide-width)));background-position:left top,right top;background-size:var(--dm-unit) calc(var(--dm-space-tight) + var(--dm-board-guide-width)),var(--dm-unit) calc(var(--dm-space-tight) + var(--dm-board-guide-width));background-repeat:repeat-y;border:0;cursor:crosshair;}
+.graph-lane:hover{background-color:transparent;}
+.graph-node{cursor:grab;}
+.graph-board .graph-wires{z-index:var(--dm-layer-local-wires);}
+.graph-board .graph-node{z-index:var(--dm-z-local-3);}
+@media (prefers-reduced-motion: reduce){.graph-node{animation:none!important;transition:none!important}}
+
+
+/* Joined edges are flush; each event keeps its own selectable tile and outline. */
+.graph-node.sequence-joined-top .tile{border-top-left-radius:0;border-top-right-radius:0;}
+.graph-node.sequence-joined-bottom .tile{border-bottom-left-radius:0;border-bottom-right-radius:0;}
+.graph-node:is(.sequence-joined-top,.sequence-joined-bottom) .graph-tile-outline rect{rx:0;ry:0;}
+.graph-link-options:has([data-graph-link-kind="sequence"]){grid-template-columns:1fr;}
+
+.sequence-drop-guide{position:absolute;height:var(--dm-drag-guide-width);z-index:var(--dm-z-local-5);}
+/* Eksperymentalne rozdziały grafu: poziome obszary na całą szerokość planszy. */
+.graph-chapter-layers{position:absolute;inset:0;z-index:var(--dm-z-local-1);pointer-events:none;}
+/* W każdym rozdziale grafu obowiązuje identyczne tło, niezależne od numeru i kolejności utworzenia. */
+.graph-chapter-band{position:absolute;left:0;right:0;box-sizing:border-box;pointer-events:none;}
+.graph-chapter-band.is-drop-target{background:var(--dm-ui-insert)!important;box-shadow:inset 0 0 0 var(--dm-border-width-strong) color-mix(in srgb,var(--dm-drop-edge) calc(var(--dm-intensity-medium) * 100%),transparent);}
+
+/* Naglowki rozdzialow sa wspolne dla paneli 01 / 02 / 03 (jak w widoku tabeli). */
+.graph-project{position:relative;}
+.graph-chapter-overlays{position:absolute;inset:0;pointer-events:none;overflow:visible;}
+
+
+
+
+.graph-chapter-banner-index{font-size:var(--dm-font-size-body);font-weight:var(--dm-font-weight-semibold);white-space:nowrap;}
+.graph-chapter-banner-name{font-size:var(--dm-font-size-body);font-weight:var(--dm-font-weight-semibold);min-width:var(--dm-chapter-title-min-width);max-width:50%;border-radius:var(--dm-radius-control);padding:var(--dm-space-tight) var(--dm-space-micro);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text;}
+.graph-chapter-banner-name:focus{outline:var(--dm-unit) solid var(--dm-ui-focus);background:var(--dm-ui-field);}
+
+
+
+
+
+
+
+
+
+
+html[data-theme="dark"] .graph-chapter-banner{background:var(--dm-ui-surface);color:var(--dm-ui-text);}
+
+
+
+
+
+
+.upper-shell.left-collapsed .graph-chapter-banner-index{font-size:var(--dm-font-size-small);}
+
+/* Zwinięte pasy grafu nie powinny układać opisów i statystyk pionowo. */
+
+/* Włączone rozdziały są świadomym stanem widoku: przycisk jest podświetlony.
+   Wyłączony pozostaje neutralny, jak pozostałe przełączniki. */
+.graph-chapters-tool[aria-pressed="false"]:not(:hover):not(:focus-visible){opacity:var(--dm-intensity-medium);}
+
+/* Szyna rozdziałów mieści się w pustym marginesie na początku planszy. */
+.graph-rail-selection{
+ position:absolute;inset-inline:0;display:flex;align-items:center;justify-content:center;
+ pointer-events:auto;z-index:var(--dm-z-local-3);background:var(--dm-ui-field);
+}
+.upper-shell .graph-rail-selection>.dm-rail-action{
+ position:sticky;top:var(--dm-rail-selection-sticky-inset);bottom:var(--dm-rail-selection-sticky-inset);
+ height:calc(var(--dm-rail-width) - 2 * var(--dm-border-width-thin));
+}
+.graph-rail-boundary-add{
+ position:absolute;left:50%;transform:translateX(-50%);z-index:var(--dm-z-local-5);
+}
+
+/* Cztery rzeczywiste kolumny: 01 | szyna | 02 | 03. */
+.upper-shell.graph-rail-integrated .upper-head, .upper-shell.graph-rail-integrated .h-rail-grid, .upper-shell.graph-rail-integrated .graph-project{
+ grid-template-columns:var(--left) var(--graph-rail-width) minmax(0,1fr) var(--right);
+}
+.graph-rail-integrated .panel-cap.left{border-right:0;}
+.graph-rail-integrated .h-rail-grid .spare:first-child{border-right:0;}
+.graph-rail-integrated .graph-project .chapter-left{border-right:0;padding-right:var(--dm-space-standard);}
+.graph-rail-integrated .graph-project .chapter-right{grid-column:4;grid-row:1;}
+.graph-rail-integrated .graph-project .chapter-middle{grid-column:3;grid-row:1;}
+.graph-rail-integrated .graph-project .chapter-left{grid-column:1;grid-row:1;}
+.upper-shell.graph-rail-integrated .graph-chapter-rail{
+ grid-column:2;grid-row:1;width:100%;height:100%;
+}
+.upper-shell.graph-rail-integrated .graph-chapter-banner{
+ grid-template-columns:var(--left) var(--graph-rail-width) minmax(0,1fr) var(--right);
+}
+
+
+
+
+
+
+/* Każdy przycisk jest wyśrodkowany w szynie, a jego środek leży na krawędzi rozdziału. */
+
+
+
+
+
+/* W grafie lewy uchwyt należy do całego bloku OPIS + szyna rozdziałów,
+   więc siedzi na jego zewnętrznej prawej krawędzi. */
+.upper-shell.graph-rail-integrated .panel-resizer-left{
+ left:calc(var(--left) + var(--graph-rail-width));
+}
+
+/* spójny nagłówek rozdziału w grafie i poprawione nazwy paneli.
+   Zasada: nagłówek rozdziału jest jeden i rozciąga się przez 01 + szynę + 02 + 03.
+   Szyna nie rysuje własnej belki ani poziomych granic; pokazuje tylko przyciski i zaznaczenie. */
+.graph-project .chapter-left, .graph-project .chapter-right{position:relative;z-index:var(--dm-z-local-1);}
+.graph-chapter-overlays{z-index:var(--dm-z-local-6);}
+.graph-chapter-banner{position:absolute;left:0;right:0;height:var(--dm-chapter-header-height);display:grid;grid-template-columns:var(--left) var(--graph-rail-width,0px) minmax(0,1fr) var(--right);align-items:stretch;box-sizing:border-box;background:var(--dm-ui-surface);color:var(--dm-ui-text);user-select:none;pointer-events:none;}
+
+
+
+
+
+.graph-chapter-banner-name{pointer-events:auto;}
+html[data-theme="light"] .graph-chapter-banner{background:var(--dm-ui-surface);color:var(--dm-ui-text);}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* opisy i podsumowania rozdziałów w grafie (jak w klasycznej siatce). */
+.graph-project .graph-chapter-overlays{z-index:var(--dm-z-local-6);pointer-events:none;}
+.graph-project .graph-chapter-banner{z-index:var(--dm-z-local-5);}
+
+
+
+
+
+
+.graph-chapter-banner-name:empty::before{content:attr(data-placeholder);opacity:var(--dm-intensity-medium);font-style:italic;}
+
+
+
+
+
+
+
+/* Krótki krój nagłówka podsumowania pozwala zachować pełną nazwę w panelu 03. */
+.graph-mode-active .upper-head .panel-cap.right .summary-cap-title{font-size:var(--dm-type-section-size);letter-spacing:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* Podgląd nowego rozdziału - jeden pas przez panele 01, szynę, 02 i 03. */
+.graph-chapter-preview[hidden]{display:none!important;}
+.graph-chapter-preview{position:absolute;left:0;right:0;z-index:var(--dm-z-local-3);pointer-events:none;box-sizing:border-box;display:grid;grid-template-columns:var(--left) var(--graph-rail-width) minmax(0,1fr) var(--right);min-height:var(--chapter-insert-gap);color:var(--dm-ui-text);animation:graph-chapter-preview-appear var(--dm-motion-hover-duration) var(--dm-motion-easing-ui);}
+.graph-chapter-preview.is-empty{height:var(--chapter-insert-gap);background:var(--dm-ui-insert);border-top:var(--dm-border-width-thin) solid var(--dm-ui-accent);border-bottom:var(--dm-border-width-thin) solid var(--dm-ui-accent);box-shadow:0 0 0 var(--dm-unit) color-mix(in srgb,var(--dm-ui-accent) calc(var(--dm-intensity-low) * 100%),transparent);}
+.graph-chapter-preview .graph-chapter-preview-left, .graph-chapter-preview .graph-chapter-preview-rail, .graph-chapter-preview .graph-chapter-preview-middle, .graph-chapter-preview .graph-chapter-preview-right{display:flex;align-items:center;min-width:0;box-sizing:border-box;}
+.graph-chapter-preview .graph-chapter-preview-left{padding:var(--dm-space-tight) var(--dm-space-standard);border-right:var(--dm-border-width-thin) solid var(--dm-ui-accent);}
+.graph-chapter-preview .graph-chapter-preview-rail{border-right:var(--dm-border-width-thin) solid var(--dm-ui-accent);}
+.graph-chapter-preview .graph-chapter-preview-middle{padding:var(--dm-space-tight) var(--dm-space-standard);font-size:var(--dm-font-size-body);font-weight:var(--dm-font-weight-semibold);gap:var(--dm-space-standard);}
+.graph-chapter-preview .graph-chapter-preview-right{border-left:var(--dm-border-width-strong) solid var(--dm-ui-accent);}
+.graph-chapter-preview.is-range{background:var(--dm-ui-insert);border:var(--dm-border-width-thin) solid var(--dm-ui-accent);box-shadow:inset 0 0 0 var(--dm-unit) color-mix(in srgb,var(--dm-ui-accent) calc(var(--dm-intensity-low) * 100%),transparent);}
+.graph-chapter-preview.is-range .graph-chapter-preview-head{position:absolute;left:0;right:0;height:var(--dm-icon-button-size);display:grid;grid-template-columns:var(--left) var(--graph-rail-width) minmax(0,1fr) var(--right);background:var(--dm-ui-insert);border:var(--dm-border-width-thin) solid var(--dm-ui-accent);border-bottom:0;box-sizing:border-box;align-items:stretch;}
+.graph-chapter-preview.is-range .graph-chapter-preview-head .graph-chapter-preview-middle{font-weight:var(--dm-font-weight-bold);}
+.graph-node.graph-chapter-preview-member{z-index:var(--dm-z-local-4)!important;}
+.graph-node.graph-chapter-preview-member .tile{outline:var(--dm-border-width-strong) solid color-mix(in srgb, var(--tile-accent) calc(var(--dm-intensity-high) * 100%), var(--dm-ui-border));outline-offset:var(--dm-border-width-thin);box-shadow:0 0 0 var(--dm-graph-preview-member-outline) color-mix(in srgb,var(--dm-ui-accent) calc(var(--dm-intensity-low) * 100%),transparent);}
+.graph-node.graph-chapter-preview-member::before{content:"";position:absolute;inset:calc(-1 * var(--dm-graph-preview-member-outline));border-radius:0;box-shadow:0 0 0 var(--dm-unit) color-mix(in srgb,var(--dm-ui-accent) calc(var(--dm-intensity-moderate) * 100%),transparent);pointer-events:none;}
+@keyframes graph-chapter-preview-appear{from{opacity:0}to{opacity:1}}
+html[data-theme="light"] .graph-chapter-preview{color:var(--dm-ui-text);}
+html[data-theme="light"] .graph-chapter-preview.is-empty{background:var(--dm-ui-insert);border-color:var(--dm-ui-accent);}
+html[data-theme="light"] .graph-chapter-preview.is-range{background:var(--dm-ui-insert);border-color:var(--dm-ui-accent);}
+html[data-theme="light"] .graph-chapter-preview.is-range .graph-chapter-preview-head{background:var(--dm-ui-insert);border-color:var(--dm-ui-accent);}
+@media(prefers-reduced-motion:reduce){.graph-chapter-preview{animation:none}}
+
+
+
+
+/* Podgląd nie rysuje dodatkowego separatora panelu. */
+.graph-mode-active .graph-project .graph-chapter-preview-right{
+ border-left:0!important;
+}
+
+
+
+
+
+/* Nagłówek rozdziału rozdziela się od treści zmianą tła, bez osobnej mocnej kreski. */
+/* W pustym rozdziale pole opisu nie wygląda jak dodatkowa ramka; nadal jest edytowalne. */
+
+
+
+
+
+
+
+
+
+/* Linie leżą nad stałym separatorem prawego panelu, by w żadnym punkcie
+   nie znikały na krawędziach kolumn. */
+
+
+
+/* Pionowe krawędzie należą do panelu i szyny, nie do powłoki. */
+.upper-shell.graph-rail-integrated{position:relative;}
+/* Wyłącz nadmiarowe obramowania po stronie opisu i podglądu. */
+.graph-mode-active .upper-shell.graph-rail-integrated .panel-cap.left, .graph-mode-active .upper-shell.graph-rail-integrated .h-rail-grid .spare:first-child, .graph-mode-active .upper-shell.graph-rail-integrated .graph-project>.chapter-left, .graph-mode-active .upper-shell.graph-rail-integrated .graph-chapter-preview-left, .graph-mode-active .upper-shell.graph-rail-integrated .graph-chapter-preview-rail, .graph-mode-active .upper-shell.graph-rail-integrated .graph-chapter-preview-right{
+ border-left:0!important;
+ border-right:0!important;
+}
+/* Uchwyt przeciągania pozostaje aktywny, lecz nie dodaje kolejnej stałej kreski. */
+.graph-mode-active .upper-shell.graph-rail-integrated .panel-resizer-left::before{
+ background:transparent;
+}
+.graph-mode-active .upper-shell.graph-rail-integrated .panel-resizer-left:hover::before,
+.dm-resizing .graph-mode-active .upper-shell.graph-rail-integrated .panel-resizer-left::before{
+ background:var(--dm-ui-hover);
+}
+/* Jeden geometryczny rysunek poziomych granic rozdziałów,
+   oparty na dokładnie tych samych sections co kafelki, opisy i przyciski. */
+/* Panel rozdziału pozostaje treścią, nie generatorem separatorów. */
+.graph-mode-active .graph-project .graph-chapter-overlays{
+ z-index:var(--dm-z-local-6);
+ pointer-events:none;
+}
+
+html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-banner{
+ background:var(--dm-ui-surface);
+}
+.graph-mode-active .graph-project .graph-chapter-preview{
+ z-index:var(--dm-z-local-3);
+}
+/* biblioteka etykiet zachowuje stały tor przewijania,
+   a wszystkie główne scrollbary korzystają z jednego stylu. */
+.dock-scroll{overflow-y:scroll;scrollbar-gutter:stable;}
+
+
+
+.upper-scroll,
+.dock-scroll,
+.chapter-left .chapter-desc,
+.notes-list,
+.notes-editor,
+.thread-filter-list,
+.h-rail{
+  scrollbar-width:auto;
+}
+.upper-scroll::-webkit-scrollbar,
+.dock-scroll::-webkit-scrollbar,
+.chapter-left .chapter-desc::-webkit-scrollbar,
+.notes-list::-webkit-scrollbar,
+.notes-editor::-webkit-scrollbar,
+.thread-filter-list::-webkit-scrollbar{
+  width:var(--dm-scrollbar-size);
+  height:var(--dm-scrollbar-size);
+  background:var(--dm-ui-field);
+}
+.upper-scroll::-webkit-scrollbar-track,
+.dock-scroll::-webkit-scrollbar-track,
+.chapter-left .chapter-desc::-webkit-scrollbar-track,
+.notes-list::-webkit-scrollbar-track,
+.notes-editor::-webkit-scrollbar-track,
+.thread-filter-list::-webkit-scrollbar-track{
+  background:var(--dm-ui-field);
+}
+.upper-scroll::-webkit-scrollbar-thumb,
+.dock-scroll::-webkit-scrollbar-thumb,
+.chapter-left .chapter-desc::-webkit-scrollbar-thumb,
+.notes-list::-webkit-scrollbar-thumb,
+.notes-editor::-webkit-scrollbar-thumb,
+.thread-filter-list::-webkit-scrollbar-thumb{
+  background:var(--dm-ui-field);
+  border-radius:var(--dm-radius-control);
+  border:0;
+}
+html[data-theme="dark"] .upper-scroll::-webkit-scrollbar,
+html[data-theme="dark"] .dock-scroll::-webkit-scrollbar,
+html[data-theme="dark"] .chapter-left .chapter-desc::-webkit-scrollbar,
+html[data-theme="dark"] .notes-list::-webkit-scrollbar,
+html[data-theme="dark"] .notes-editor::-webkit-scrollbar,
+html[data-theme="dark"] .thread-filter-list::-webkit-scrollbar{
+  background:var(--dm-ui-field);
+}
+html[data-theme="dark"] .upper-scroll::-webkit-scrollbar-track,
+html[data-theme="dark"] .dock-scroll::-webkit-scrollbar-track,
+html[data-theme="dark"] .chapter-left .chapter-desc::-webkit-scrollbar-track,
+html[data-theme="dark"] .notes-list::-webkit-scrollbar-track,
+html[data-theme="dark"] .notes-editor::-webkit-scrollbar-track,
+html[data-theme="dark"] .thread-filter-list::-webkit-scrollbar-track{
+  background:var(--dm-ui-field);
+}
+html[data-theme="dark"] .upper-scroll::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .dock-scroll::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .chapter-left .chapter-desc::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .notes-list::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .notes-editor::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .thread-filter-list::-webkit-scrollbar-thumb{
+  background:var(--dm-ui-field);
+}
+@supports (-moz-appearance:none){
+  .upper-scroll,
+  .dock-scroll,
+  .chapter-left .chapter-desc,
+  .notes-list,
+  .notes-editor,
+  .thread-filter-list{
+    scrollbar-color:var(--dm-color-status-unset) var(--dm-color-ink-light);
+  }
+  html[data-theme="dark"] .upper-scroll,
+  html[data-theme="dark"] .dock-scroll,
+  html[data-theme="dark"] .chapter-left .chapter-desc,
+  html[data-theme="dark"] .notes-list,
+  html[data-theme="dark"] .notes-editor,
+  html[data-theme="dark"] .thread-filter-list{
+    scrollbar-color:var(--dm-color-frame-dark) var(--dm-color-chapter-dark);
+  }
+}
+
+/* przyciski paneli mają własne miejsce w nagłówkach,
+   także po zwężeniu lub zwinięciu panelu. */
+.upper-head > .panel-cap.left,
+.upper-head > .panel-cap.right{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) var(--dm-board-compact-control-size);
+  column-gap:var(--dm-space-standard);
+  align-items:start!important;
+  justify-content:initial;
+  overflow:hidden;
+}
+.upper-head > .panel-cap.left > .panel-cap-label,
+.upper-head > .panel-cap.right > .panel-cap-label{
+  grid-column:1;
+  width:100%;
+  min-width:0;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap;
+  line-height:var(--dm-line-body);
+}
+.upper-head > .panel-cap.left > .panel-toggle,
+.upper-head > .panel-cap.right > .panel-toggle{
+  grid-column:2;
+  grid-row:1;
+  justify-self:end;
+}
+.upper-head .panel-cap.center-cap > .board-cap-title{
+  flex:0 1 auto;
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.upper-shell.left-collapsed .upper-head > .panel-cap.left,
+.upper-shell.right-collapsed .upper-head > .panel-cap.right{
+  grid-template-columns:minmax(0,1fr);
+  justify-content:initial;
+}
+.upper-shell.left-collapsed .upper-head > .panel-cap.left > .panel-toggle,
+.upper-shell.right-collapsed .upper-head > .panel-cap.right > .panel-toggle{
+  grid-column:1;
+}
+
+
+/* 1.1.58 - one divider between adjacent tracks. */
+.graph-mode-active .graph-board .graph-lane{background-image:none!important;border:0!important;}
+.graph-mode-active .graph-board .empty-lane{border-left:0!important;border-right:0!important;}
+
+/* Headers are the collapse controls; no icon buttons. */
+.upper-head .panel-cap.left[data-panel-header],.upper-head .panel-cap.right[data-panel-header]{cursor:pointer;user-select:none;transition:background-color var(--dm-motion-hover-duration) var(--dm-motion-easing-ui);}
+.upper-head .panel-cap.left[data-panel-header]:hover,.upper-head .panel-cap.right[data-panel-header]:hover{background:var(--dm-ui-hover);}
+.upper-head [data-panel-header]:focus-visible,.dock-mini-title[data-panel-header]:focus-visible{outline:var(--dm-unit) solid var(--dm-ui-focus);outline-offset:calc(-1 * var(--dm-border-width-thin));border-radius:var(--dm-radius-control);}
+.upper-shell.left-collapsed .panel-cap.left .panel-cap-label,.upper-shell.right-collapsed .panel-cap.right .panel-cap-label{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:1;font-size:inherit;}
+/* The label palette has a clickable header in both expanded and collapsed modes. */
+.dock .dock-mini-title{top:0;left:0;right:0;padding:0 var(--dm-space-section);cursor:pointer;user-select:none;pointer-events:auto;z-index:var(--dm-z-local-4);background:var(--dm-ui-surface);}
+.graph-chapter-preview.is-range .graph-chapter-preview-head{top:0;bottom:auto;}
+
+/* Cała belka rozdziału przechwytuje kliknięcia; edycja nazwy
+   uruchamiana wyłącznie dwuklikiem. Separatory i numer rozdziału bez zmian. */
+.graph-mode-active .graph-project .graph-chapter-banner{
+  
+  cursor:text;
+}
+.graph-mode-active .graph-project .graph-chapter-banner-name{
+  pointer-events:auto;
+  cursor:text;
+}
+.graph-mode-active .graph-project .graph-chapter-banner-name:not([contenteditable="true"]){
+  user-select:none;
+}
+
+/* Puste pola opisu mają taki sam wygląd i miejsce jak pola z tekstem. */
+
+
+
+
+/* czytelny podgląd fizycznego miejsca wstawienia rozdziału. */
+.graph-project .graph-chapter-preview.is-empty{
+  display:block;
+  min-height:var(--dm-graph-invalid-preview-height);
+  border:var(--dm-border-width-thin) solid var(--dm-ui-accent);
+  background:var(--dm-ui-insert);
+  box-shadow:0 0 0 var(--dm-unit) color-mix(in srgb,var(--dm-ui-accent) calc(var(--dm-intensity-low) * 100%),transparent);
+}
+
+html[data-theme="light"] .graph-project .graph-chapter-preview.is-empty{background:var(--dm-ui-insert);}
+
+/* Insertion preview is an overlay; never displace existing events. */
+
+
+/* przyciski przewijania są zawsze widoczne, a sam pasek
+   ma dokładnie 15 px i używa tych samych kolorów co pionowy scrollbar 02. */
+.h-rail-wrap .h-rail-arrow{
+ position:absolute;top:0;z-index:var(--dm-z-local-1);display:grid;place-items:center;
+ width:var(--dm-scrollbar-size);height:var(--dm-scrollbar-size);padding:0;margin:0;border:0;border-radius:0;
+ background:var(--dm-ui-surface);color:var(--dm-ui-text);cursor:pointer;
+}
+.h-rail-arrow[data-h-rail-step="-1"]{left:0;}
+.h-rail-arrow[data-h-rail-step="1"]{right:0;}
+.h-rail-arrow svg{display:block;width:var(--dm-icon-small);height:var(--dm-icon-small);fill:none;stroke:currentColor;stroke-width:var(--dm-icon-stroke);stroke-linecap:round;stroke-linejoin:round;pointer-events:none;}
+.h-rail-wrap .h-rail-arrow:hover:not(:disabled){background:var(--dm-ui-hover);color:var(--dm-ui-text);}
+.h-rail-wrap .h-rail-arrow:disabled{color:var(--dm-ui-text);cursor:default;}
+.h-rail-wrap .h-rail-arrow:focus-visible{outline:var(--dm-unit) solid var(--dm-ui-focus);outline-offset:calc(-1 * var(--dm-border-width-thin));}
+html[data-theme="dark"] .h-rail-wrap .h-rail-arrow{background:var(--dm-ui-surface);color:var(--dm-ui-text);}
+html[data-theme="dark"] .h-rail-wrap .h-rail-arrow:hover:not(:disabled){background:var(--dm-ui-hover);color:var(--dm-ui-text);}
+html[data-theme="dark"] .h-rail-wrap .h-rail-arrow:disabled{color:var(--dm-ui-text);}
+
+:root{--dm-rail-width-resolved:var(--dm-rail-width);
+ /* widoczny fokus dla klawiatury, bez zmian interakcji myszą. */
+ --dm-focus-outline:var(--dm-ui-focus);--dm-focus-border:var(--dm-color-field-dark);--dm-focus-editor:var(--dm-ui-focus);--dm-focus-app:var(--dm-ui-focus);}
+html[data-theme="light"]{--dm-focus-outline:var(--dm-color-blue);--dm-focus-border:var(--dm-color-white);--dm-focus-app:var(--dm-ui-focus);}
+:where(button,[role="button"],[tabindex],input,textarea,.tile):focus-visible{outline:var(--dm-border-width-strong) solid var(--dm-focus-outline)!important;outline-offset:var(--dm-border-width-thin)!important;box-shadow:0 0 0 var(--dm-unit) var(--dm-focus-border)!important;}
+:where(.edit-input,[contenteditable="true"]):focus-visible{outline:var(--dm-border-width-strong) solid var(--dm-focus-editor)!important;outline-offset:var(--dm-unit)!important;}
+
+/* Kosz jest w wierszu numeru rozdziału, ponad tytułem.
+   Tytuł otrzymuje pełną szerokość kolumny OPIS. */
+.graph-chapter-inspector-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--dm-space-standard);min-height:var(--dm-board-compact-control-size);margin-bottom:var(--dm-space-tight);}
+.graph-mode-active .graph-project .graph-chapter-inspector-heading .graph-chapter-inspector-eyebrow{margin-bottom:0;}
+.graph-chapter-delete{
+ width:var(--dm-board-compact-control-size);height:var(--dm-board-compact-control-size);min-width:var(--dm-board-compact-control-size);flex:none;display:grid;place-items:center;
+ background:transparent;border:var(--dm-border-width-thin) solid transparent;border-radius:var(--dm-radius-control);
+ color:var(--dm-ui-text);padding:var(--dm-space-tight);cursor:pointer;
+}
+.graph-chapter-delete svg{width:var(--dm-icon-small);height:var(--dm-icon-small);fill:none;stroke:currentColor;stroke-width:var(--dm-icon-stroke);stroke-linecap:round;stroke-linejoin:round;}
+.graph-chapter-delete:hover{background:var(--dm-ui-hover);color:var(--dm-ui-text);border-color:var(--dm-ui-border-strong);}
+html[data-theme="light"] .graph-chapter-delete{color:var(--dm-ui-text);}
+html[data-theme="light"] .graph-chapter-delete:hover{background:var(--dm-ui-hover);color:var(--dm-ui-text);border-color:var(--dm-ui-border-strong);}
+
+/* Znaczniki rozdziałów; opisy i podsumowania są przypisane do pasów. */
+.graph-mode-active .graph-project .graph-chapter-banner{
+ height:var(--dm-chapter-banner-height);display:block;left:0;right:0;background:transparent!important;
+ pointer-events:none!important;box-shadow:none!important;border:0!important;
+ z-index:var(--dm-z-local-5);
+}
+/* numer i nazwa to zwykła typografia, bez wyglądu przycisku. */
+.graph-mode-active .graph-project .graph-chapter-banner-chip{
+ position:absolute;top:calc((var(--dm-chapter-banner-height) - var(--dm-chapter-title-line-box)) / 2);
+ left:calc(var(--left) + var(--graph-rail-width,0px) + var(--dm-space-standard));
+ min-height:var(--dm-chapter-title-line-box);max-width:min(var(--dm-graph-banner-max-width),calc(100% - var(--left) - var(--graph-rail-width,0px) - var(--right) - var(--dm-space-section)));
+ display:inline-flex;gap:var(--dm-space-standard);align-items:center;padding:0;
+ box-sizing:border-box;border:0;border-radius:0;
+ background:transparent;color:var(--dm-ui-text);box-shadow:none;
+ pointer-events:auto;cursor:pointer;font-size:var(--dm-font-size-small);font-weight:var(--dm-font-weight-semibold);letter-spacing:normal;line-height:var(--dm-line-body);text-transform:uppercase;
+}
+.graph-mode-active .graph-project .graph-chapter-banner-chip:hover{
+ background:transparent;border-color:transparent;color:var(--dm-ui-text);
+}
+.graph-mode-active .graph-project .graph-chapter-banner-chip.is-active{
+ background:transparent;border-color:transparent;color:var(--dm-ui-text);font-weight:var(--dm-font-weight-bold);
+}
+.graph-mode-active .graph-project .graph-chapter-banner-index{
+ display:inline;flex:none;min-width:0;height:auto;
+ padding:0;border:0;border-radius:0;background:transparent;
+ color:inherit;font-size:var(--dm-font-size-small);font-weight:var(--dm-font-weight-semibold);letter-spacing:inherit;
+}
+.graph-mode-active .graph-project .graph-chapter-banner-chip.is-active .graph-chapter-banner-index{color:inherit;}
+.graph-mode-active .graph-project .graph-chapter-banner-name{
+ display:inline-block;min-width:0;max-width:100%;padding:0;
+ font-size:inherit;font-weight:inherit;line-height:var(--dm-line-body);letter-spacing:inherit;
+ color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.graph-mode-active .graph-project .graph-chapter-banner-name[contenteditable="true"]{
+ min-width:var(--dm-chapter-title-min-width);cursor:text;user-select:text;outline:var(--dm-unit) solid var(--dm-ui-border)!important;
+}
+.graph-mode-active .graph-project .graph-chapter-banner-chip:focus-visible{
+ outline:var(--dm-border-width-strong) solid var(--dm-ui-focus)!important;outline-offset:var(--dm-border-width-thin)!important;
+}
+html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-banner-chip{
+ background:transparent;color:var(--dm-ui-text);border-color:transparent;
+}
+html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-banner-chip:hover{
+ background:transparent;color:var(--dm-ui-text);border-color:transparent;
+}
+html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-banner-chip.is-active{
+ background:transparent;color:var(--dm-ui-text);border-color:transparent;font-weight:var(--dm-font-weight-bold);
+}
+html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-banner-index{color:inherit;}
+html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-banner-chip.is-active .graph-chapter-banner-index{color:inherit;}
+
+.graph-mode-active .graph-project >.chapter-left,
+.graph-mode-active .graph-project >.chapter-right{align-content:start;min-height:0;padding:var(--dm-space-standard);}
+.graph-mode-active .graph-project >.graph-chapter-side{padding:0;overflow:clip;}
+.graph-mode-active .graph-project .graph-chapter-inspector{
+ position:absolute;inset-inline:0;min-height:0;
+ overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;box-sizing:border-box;
+}
+.graph-mode-active .graph-project .graph-chapter-inspector-eyebrow{
+ text-transform:uppercase;letter-spacing:normal;font-size:var(--dm-font-size-small);font-weight:var(--dm-font-weight-semibold);
+ color:var(--dm-ui-text);margin-bottom:var(--dm-space-tight);
+}
+.graph-mode-active .graph-project .graph-chapter-inspector-title{
+ font-weight:var(--dm-font-weight-bold);font-size:var(--dm-font-size-body);line-height:var(--dm-line-body);color:var(--dm-ui-text);
+ overflow-wrap:anywhere;margin-bottom:var(--dm-space-standard);
+}
+
+.graph-mode-active .graph-project .graph-chapter-inspector .chapter-desc{
+ display:block;
+}
+.graph-mode-active .graph-project .graph-chapter-inspector .chapter-desc:focus-visible{outline:var(--dm-border-width-strong) solid var(--dm-ui-focus)!important;}
+.chapter-summary-count{
+ font-size:var(--dm-font-size-small);color:var(--dm-ui-text);margin:0 0 var(--dm-space-standard);
+}
+.graph-chapter-inspector-right.dm-section-gap>.chapter-summary-count{margin-top:calc(-1 * var(--dm-space-tight));}
+.graph-mode-active .graph-project .graph-chapter-inspector .stat{display:flex;min-width:0;}
+.graph-mode-active .graph-project .graph-chapter-inspector .stat>span{min-width:0;overflow-wrap:anywhere;}
+
+html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-inspector-eyebrow{color:var(--dm-ui-text);}
+html[data-theme="light"] .graph-mode-active .graph-project .graph-chapter-inspector-title{color:var(--dm-ui-text);}
+
+/* Keep the section surface in the collapsed strip. The enclosing column is inert. */
+:is(.upper-shell.left-collapsed .graph-chapter-side>.graph-chapter-inspector-left,
+    .upper-shell.right-collapsed .graph-chapter-side>.graph-chapter-inspector-right){
+ display:block!important;padding:0;overflow:hidden;
+}
+:is(.upper-shell.left-collapsed .graph-chapter-inspector-left,
+    .upper-shell.right-collapsed .graph-chapter-inspector-right)>*{display:none!important;}
+
+/* Panel OPIS: tekst wykorzystuje wyłącznie wolną wysokość swojego rozdziału. */
+.graph-mode-active .graph-project .graph-chapter-inspector-left{
+ display:flex;flex-direction:column;
+ overflow-y:auto;
+}
+.graph-mode-active .graph-project .graph-chapter-inspector-left > .graph-chapter-inspector-heading,
+.graph-mode-active .graph-project .graph-chapter-inspector-left > .graph-chapter-inspector-title{
+ flex:none;
+}
+.graph-mode-active .graph-project .graph-chapter-inspector-left .chapter-desc{
+ overflow-y:auto;overflow-x:hidden;
+ scrollbar-gutter:stable;
+}
+
+.graph-mode-active .graph-project .graph-chapter-inspector.is-empty-gap{padding:0;}
+/* edycja nazwy rozdziału w panelu OPIS, wygląd nadal tekstowy. */
+.graph-mode-active .graph-project .graph-chapter-inspector-title[data-graph-chapter-inspector-name]{cursor:text;}
+.graph-mode-active .graph-project .graph-chapter-inspector-title[data-graph-chapter-inspector-name]:focus-visible{
+ outline:var(--dm-unit) solid var(--dm-ui-focus)!important;outline-offset:var(--dm-border-width-thin);
+}
+.graph-mode-active .graph-project .graph-chapter-inspector-name-input{
+ display:block;width:100%;min-width:0;box-sizing:border-box;
+ margin:0;padding:0;color:inherit;background:transparent;
+ font:inherit;font-size:inherit;font-weight:inherit;line-height:inherit;
+ border:0;border-bottom:var(--dm-border-width-thin) solid var(--dm-ui-border);border-radius:0;
+ box-shadow:none;outline:none!important;
+}
+.graph-mode-active .graph-project .graph-chapter-inspector-name-input:focus{
+ box-shadow:0 var(--dm-unit) 0 var(--dm-ui-focus)!important;
+}
+
+/* siatka korzysta z osobnej, nieruchomej szyny 18 px.
+   Graf pozostaje nietknięty. Nie rysujemy linii osobno w każdym wierszu. */
+.upper-shell.grid-rail-integrated{
+ --grid-rail-width:var(--dm-rail-width-resolved);
+ position:relative;
+}
+.upper-shell.grid-rail-integrated .upper-head,
+.upper-shell.grid-rail-integrated .h-rail-grid,
+.upper-shell.grid-rail-integrated .chapter{
+ grid-template-columns:var(--left) var(--grid-rail-width) minmax(0,1fr) var(--right);
+}
+.upper-shell.grid-rail-integrated .chapter>.chapter-left{grid-column:1;grid-row:2;border-right:0;}
+.upper-shell.grid-rail-integrated .chapter>.grid-chapter-rail{grid-column:2;grid-row:2;}
+.upper-shell.grid-rail-integrated .chapter>.chapter-middle{grid-column:3;grid-row:2;}
+.upper-shell.grid-rail-integrated .chapter>.chapter-right{grid-column:4;grid-row:2;}
+.upper-shell.grid-rail-integrated .chapter{position:relative;}
+.upper-shell.grid-rail-integrated .chapter-bar{grid-column:1/-1;grid-row:1;}
+.upper-shell.grid-rail-integrated .chapter-bar .chapter-seg.left{border-right:0;}
+.upper-shell.grid-rail-integrated .chapter-bar .chapter-seg.right{border-left:0;}
+.upper-shell.grid-rail-integrated .chapter-bar .chapter-seg.middle{padding-left:calc(var(--grid-rail-width) + var(--dm-space-standard));}
+.upper-shell.grid-rail-integrated .panel-cap.left,
+.upper-shell.grid-rail-integrated .h-rail-grid>.spare:first-child{border-right:0;}
+
+/* W grafie uchwyt panelu działa na zewnętrznej krawędzi szyny; w siatce tak samo. */
+.upper-shell.grid-rail-integrated .panel-resizer-left{left:calc(var(--left) + var(--grid-rail-width));}
+.grid-rail-add{position:absolute;left:0;touch-action:manipulation;}
+.grid-rail-add:focus-visible{z-index:var(--dm-z-local-5);}
+/* The band spans the chapter, including the side panels and rail. */
+.dm-insertion-preview{
+ position:absolute;inset-inline:0;box-sizing:border-box;z-index:var(--dm-z-local-5);
+ background:var(--dm-board-insert-fill);pointer-events:none;
+ border-block:var(--dm-border-width-thin) dashed var(--dm-board-insert-edge);
+}
+.graph-project>.dm-insertion-preview{z-index:var(--dm-z-local-6);}
+/* The slot covers the rail too; only the real action can rise above it. */
+.graph-mode-active .graph-project:has(>.dm-insertion-preview:not([hidden])) .graph-chapter-rail{z-index:auto;}
+.graph-mode-active .graph-project:has(>.dm-insertion-preview:not([hidden])) .graph-rail-boundary-add:is(:hover,:focus-visible){z-index:var(--dm-z-local-7);}
+
+/* The preview crosses the rail and its vertical separators. Keep only the
+   existing hovered action glyph above it; never add a central glyph. */
+.grid-chapter-rail:has(.grid-rail-add.is-hovered){z-index:auto;}
+.grid-rail-integrated :is(.grid-rail-add,.grid-empty-gap-plus).is-hovered{position:relative;z-index:var(--dm-z-local-6);}
+.grid-rail-integrated .grid-rail-add.is-hovered{position:absolute;}
+/* Właścicielem szyny jest osobna kolumna. Dawne pseudo-paski i przyciski w rzędach są wyłączone. */
+.upper-shell.grid-rail-integrated .gaprow .grid-rail-placeholder,
+.upper-shell.grid-rail-integrated .moment .grid-rail-placeholder{width:0;min-width:0;height:100%;border:0;background:transparent;pointer-events:none;}
+
+
