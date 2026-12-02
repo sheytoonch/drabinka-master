@@ -1,6 +1,8 @@
-# DRABINKA MASTER — aktualne przekazanie 3.2.95
+# DRABINKA MASTER — aktualne przekazanie 3.4.1
 
-**Baza do dalszej pracy** obejmuje `Drabinka_Master_v3.2.95.html` oraz `Drabinka_Master_QA_v3.2.95.zip`. SHA-256 HTML to `c1b08d27e3f631307861b68974732b70b0888b39911ea56896e0f30017eca762`. Pełne techniczne QA etapu 0 znajduje się w `Drabinka_Master_QA_v3.2.83_B6.zip`.
+**Baza do dalszej pracy** obejmuje `index.html` oraz `Drabinka_Master_QA_v3.4.1.zip`. SHA-256 HTML to `7c140481d3ac8fab7f8971b814e8a2d4fd36e6eb2513b36019b8d3d0309ed3b0`. Pełne techniczne QA etapu 0 znajduje się w `Drabinka_Master_QA_v3.2.83_B6.zip`.
+
+Wersja 3.4.1 nadaje nagłówkom planszy, szynom i panelowi etykiet wspólne tło. W ciemnym motywie korzystają z tego samego granatu co górny pasek i stopka. W jasnym motywie elementy planszy mają chłodny jasnoszary odpowiednik, a górny pasek i stopka tworzą granatową ramę. Przeszły celowane próby pikselowe w Chrome i testy natywne. Pełna brama QA pozostaje do uruchomienia. Szczegóły są w `QA_REPORT.md`.
 
 ## 1. Stan przedsięwzięcia
 

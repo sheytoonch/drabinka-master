@@ -593,7 +593,7 @@ html[data-theme="light"] .graph-project .graph-chapter-preview.is-empty{backgrou
 .h-rail-wrap .h-rail-arrow:hover:not(:disabled){background:var(--dm-ui-hover);color:var(--dm-ui-text);}
 .h-rail-wrap .h-rail-arrow:disabled{color:var(--dm-ui-text);cursor:default;}
 .h-rail-wrap .h-rail-arrow:focus-visible{outline:var(--dm-unit) solid var(--dm-ui-focus);outline-offset:calc(-1 * var(--dm-border-width-thin));}
-html[data-theme="dark"] .h-rail-wrap .h-rail-arrow{background:var(--dm-ui-surface);color:var(--dm-ui-text);}
+html[data-theme="dark"] .h-rail-wrap .h-rail-arrow{color:var(--dm-ui-text);}
 html[data-theme="dark"] .h-rail-wrap .h-rail-arrow:hover:not(:disabled){background:var(--dm-ui-hover);color:var(--dm-ui-text);}
 html[data-theme="dark"] .h-rail-wrap .h-rail-arrow:disabled{color:var(--dm-ui-text);}
 

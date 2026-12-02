@@ -1,4 +1,4 @@
-// Generated verbatim sections from HTML SHA256 6aae071e2a0279351de56aa521dbe82018569c5a4a6d7d411c12aed445a2df44; adapters supply dependencies. DO NOT EDIT.
+// Generated verbatim sections from HTML SHA256 7c140481d3ac8fab7f8971b814e8a2d4fd36e6eb2513b36019b8d3d0309ed3b0; adapters supply dependencies. DO NOT EDIT.
 const PROJECT_SCHEMA_VERSION=3;
 const PROJECT_LIMITS=Object.freeze({bytes:24*1024*1024,records:120000,depth:32,events:5000,tracks:200,chapters:400,rows:30000,relations:20000,notes:500,labels:12000});
 // Limity napisów mierzone przez JS .length (jednostki UTF-16, nie bajty pliku).

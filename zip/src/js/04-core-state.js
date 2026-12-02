@@ -51,6 +51,7 @@ get prepareLoadedProject(){return prepareLoadedProject},set prepareLoadedProject
 get rememberNoteSelection(){return rememberNoteSelection},set rememberNoteSelection(__dmValue){rememberNoteSelection=__dmValue},
 get removeNoteSection(){return removeNoteSection},set removeNoteSection(__dmValue){removeNoteSection=__dmValue},
 get richEditorFrom(){return richEditorFrom},set richEditorFrom(__dmValue){richEditorFrom=__dmValue},
+get resizeNotesWithKeyboard(){return resizeNotesWithKeyboard},
 get sanitizeNoteHtml(){return sanitizeNoteHtml},set sanitizeNoteHtml(__dmValue){sanitizeNoteHtml=__dmValue},
 get saveGraphNavigatorState(){return saveGraphNavigatorState},set saveGraphNavigatorState(__dmValue){saveGraphNavigatorState=__dmValue},
 get saveNoteEditor(){return saveNoteEditor},set saveNoteEditor(__dmValue){saveNoteEditor=__dmValue},
@@ -66,6 +67,7 @@ get sidebarWidth(){return sidebarWidth},set sidebarWidth(__dmValue){sidebarWidth
 get startNoteTitleEdit(){return startNoteTitleEdit},set startNoteTitleEdit(__dmValue){startNoteTitleEdit=__dmValue},
 get startPanelResize(){return startPanelResize},set startPanelResize(__dmValue){startPanelResize=__dmValue},
 get state(){return state},set state(__dmValue){state=__dmValue},
+get syncNotesResizeHandle(){return syncNotesResizeHandle},
 get tileLabelsIcon(){return tileLabelsIcon},
 get toastTimeout(){return toastTimeout},set toastTimeout(__dmValue){toastTimeout=__dmValue},
 get togglePanel(){return togglePanel},set togglePanel(__dmValue){togglePanel=__dmValue},
@@ -177,7 +179,7 @@ let collapsedChapters=new Set(),collapsedChaptersByType={graph:[],grid:[]},event
 // Rozmiary i zwinięcie paneli to ustawienia interfejsu, nie dane fabuły.
 const UI_LAYOUT_KEY='drabinka-master-2-layout';
 const defaultPanelWidth=side=>dmCssLength(side==='left'?'--dm-sidebar-default-left':'--dm-sidebar-default-right');
-const panelLayout={left:defaultPanelWidth('left'),right:defaultPanelWidth('right'),dock:dmCssLength('--dm-dock-default-height'),leftNarrowWidth:dmCssLength('--dm-sidebar-collapsed-min'),rightNarrowWidth:dmCssLength('--dm-sidebar-collapsed-min'),dockNarrowHeight:dmCssLength('--dm-dock-collapsed-min'),leftHidden:false,rightHidden:false,dockHidden:false,tileLabelsHidden:false,qaIdentifiersHidden:false,graphBordersUniform:false,...dmAppearanceDefaults(),summaryCountHidden:false,summaryPlacementHidden:false,summaryTracksHidden:false,summaryTagsHidden:false,footerTotalHidden:false,footerActiveHidden:false,footerSessionHidden:false,footerJsonTimeHidden:false};
+const panelLayout={left:defaultPanelWidth('left'),right:defaultPanelWidth('right'),dock:dmCssLength('--dm-dock-default-height'),notesWidth:null,leftNarrowWidth:dmCssLength('--dm-sidebar-collapsed-min'),rightNarrowWidth:dmCssLength('--dm-sidebar-collapsed-min'),dockNarrowHeight:dmCssLength('--dm-dock-collapsed-min'),leftHidden:false,rightHidden:false,dockHidden:false,tileLabelsHidden:false,qaIdentifiersHidden:false,graphBordersUniform:false,...dmAppearanceDefaults(),summaryCountHidden:false,summaryPlacementHidden:false,summaryTracksHidden:false,summaryTagsHidden:false,footerTotalHidden:false,footerActiveHidden:false,footerSessionHidden:false,footerJsonTimeHidden:false};
 const GRAPH_NAV_STATE_KEY='drabinka-master-2-graph-nav';
 let graphNavigatorClosed=true,graphNavigatorRootId=null,graphNavigatorViewedId=null,graphNavigatorArrivalId=null,graphNavigatorPosition={x:null,y:null},graphNavigatorSize={w:null,h:null},graphNavigatorDrag=null,graphNavigatorPositionTouched=false;
 try{
@@ -200,6 +202,7 @@ try{
  const saved=JSON.parse(localStorage.getItem(UI_LAYOUT_KEY)||'null');
  if(saved&&typeof saved==='object'&&!Array.isArray(saved)){
   for(const key of ['left','right','dock','leftNarrowWidth','rightNarrowWidth','dockNarrowHeight'])if(Number.isFinite(saved[key]))panelLayout[key]=saved[key];
+  if(Number.isFinite(saved.notesWidth)&&saved.notesWidth>0)panelLayout.notesWidth=saved.notesWidth;
   for(const key of ['leftHidden','rightHidden','dockHidden','tileLabelsHidden','qaIdentifiersHidden','graphBordersUniform','summaryCountHidden','summaryPlacementHidden','summaryTracksHidden','summaryTagsHidden','footerTotalHidden','footerActiveHidden','footerSessionHidden','footerJsonTimeHidden'])panelLayout[key]=saved[key]===true;
   const appearanceUpdate=dmRestoreAppearance(panelLayout,saved);
   if(saved.collapsedChaptersByType&&typeof saved.collapsedChaptersByType==='object'){
@@ -292,6 +295,7 @@ function startPanelResize(e){
  const handle=e.target.closest?.('[data-resize-panel]');if(!handle||e.button!==0)return;
  e.preventDefault();e.stopPropagation();(0,__dmImports["00-core"].clearTooltip)();
  const part=handle.dataset.resizePanel,vertical=part==='dock',start=e.clientX,startY=e.clientY;
+ if(part==='notes'){startNotesResize(e,handle);return;}
  if(!['left','right','dock'].includes(part))return;
  const hiddenKey=panelKeys(part).hidden;
  // Start od rzeczywiście widocznego rozmiaru, także gdy panel był zwinięty.
@@ -327,6 +331,67 @@ let searchMode="all",searchTerm="",searchSelectedLabels=new Set();
 
 let notesOpen=false,notesModal=false,notesTab='notes';
 let notesSearchOpen=true,notesSearchQuery='',notesSearchIndex=0,notesSearchHits=[];
+let cancelNotesResize=null;
+function applyNotesWidth(width=panelLayout.notesWidth){
+ document.documentElement.style.setProperty('--notes-preferred-width',width===null?'':`${width}px`);
+}
+applyNotesWidth();
+function notesResizeSizes(handle){
+ const widget=handle.parentElement,zoom=widget.currentCSSZoom||1;
+ const max=widget.getBoundingClientRect().width/zoom;
+ const min=Math.min(max,dmCssLength('--dm-note-panel-width',widget));
+ const width=widget.querySelector('.notes-panel').getBoundingClientRect().width/zoom;
+ return {min,max,width,zoom};
+}
+function syncNotesResizeHandle(){
+ cancelNotesResize?.();
+ if(!notesOpen||notesModal)return;
+ const handle=__dmImports["00-core"].root.querySelector('.notes-resizer');
+ if(!handle)return;
+ const {min,max,width}=notesResizeSizes(handle);
+ handle.tabIndex=min<max?0:-1;
+ handle.setAttribute('aria-disabled',String(min>=max));
+ handle.setAttribute('aria-valuemin',String(Math.round(min)));
+ handle.setAttribute('aria-valuemax',String(Math.round(max)));
+ handle.setAttribute('aria-valuenow',String(Math.round(width)));
+}
+function startNotesResize(e,handle){
+ if(!e.isPrimary||cancelNotesResize||!notesOpen||notesModal)return;
+ const {min,max,width:startWidth,zoom}=notesResizeSizes(handle);
+ if(min>=max)return;
+ const listeners=new AbortController(),{signal}=listeners;
+ const {clientX,pointerId}=e;
+ let width=startWidth;
+ const move=ev=>{
+  if(ev.pointerId!==pointerId)return;
+  const next=Math.max(min,Math.min(max,Math.round(startWidth+(clientX-ev.clientX)/zoom)));
+  if(next===width)return;
+  width=next;applyNotesWidth(width);handle.setAttribute('aria-valuenow',String(Math.round(width)));
+ };
+ const finish=commit=>{
+  listeners.abort();cancelNotesResize=null;
+  handle.classList.remove('is-dragging');
+  if(handle.hasPointerCapture(pointerId))handle.releasePointerCapture(pointerId);
+  if(commit&&width!==startWidth){panelLayout.notesWidth=width;savePanelLayout();}
+  applyNotesWidth();handle.setAttribute('aria-valuenow',String(Math.round(commit?width:startWidth)));
+ };
+ cancelNotesResize=()=>finish(false);
+ handle.setPointerCapture(pointerId);
+ handle.classList.add('is-dragging');
+ document.addEventListener('pointermove',move,{signal});
+ document.addEventListener('pointerup',ev=>{if(ev.pointerId===pointerId){move(ev);finish(true);}},{signal});
+ for(const type of ['pointercancel','lostpointercapture'])document.addEventListener(type,ev=>{if(ev.pointerId===pointerId)finish(false);},{signal});
+ window.addEventListener('blur',cancelNotesResize,{signal});
+}
+function resizeNotesWithKeyboard(e){
+ const handle=e.target.closest?.('.notes-resizer');
+ if(!handle||cancelNotesResize||e.ctrlKey||e.altKey||e.metaKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ e.preventDefault();
+ const {min,max,width}=notesResizeSizes(handle),step=dmCssLength('--dm-space-section',handle);
+ const next={ArrowLeft:Math.min(max,width+step),ArrowRight:Math.max(min,width-step),Home:min,End:max}[e.key];
+ if(next===width)return;
+ panelLayout.notesWidth=next;applyNotesWidth();savePanelLayout();syncNotesResizeHandle();
+}
 function syncNotesPresentation(){
  const widget=__dmImports["00-core"].root.querySelector('.notes-widget'),tab=__dmImports["00-core"].root.querySelector('.notes-tab'),panel=__dmImports["00-core"].root.querySelector('.notes-panel'),expand=__dmImports["00-core"].root.querySelector('[data-action="notes-expand"]');
  if(!widget||!panel)return;
@@ -339,6 +404,7 @@ function syncNotesPresentation(){
  panel.setAttribute('role',notesModal&&notesOpen?'dialog':'complementary');
  if(notesModal&&notesOpen)panel.setAttribute('aria-modal','true');else panel.removeAttribute('aria-modal');
  if(expand){expand.setAttribute('aria-label',notesModal?'Przywróć panel boczny':'Rozwiń notatki w oknie');expand.setAttribute('aria-pressed',String(notesModal));}
+ syncNotesResizeHandle();
  (0,__dmImports["00-core"].clearTooltip)();
 }
 function setNotesOpen(open,{focus=false}={}){

@@ -1,10 +1,16 @@
-# Kopia robocza 3.2.109
+# Kopia robocza 3.4.1
+
+Nagłówki planszy, szyny i panel etykiet korzystają ze wspólnego tła w obu motywach. Górny pasek i stopka mają identyczne granatowe tło.
+
+Okno migracji podaje przewidywany wynik i proponuje zapis do pliku. Dostępne akcje to „Anuluj”, „Migruj” i „Zapisz i migruj”. Osobny projekt drugiego typu otwiera polecenie dostępne w menu Migracja.
+
+Notatnik boczny można poszerzyć, przeciągając jego lewą krawędź. Uchwyt obsługuje też strzałki oraz klawisze Home i End. Szerokość jest wspólna dla Notatek i Encyklopedii. Wyniki weryfikacji zawiera `QA_REPORT.md`.
 
 Przy pierwszym otwarciu nowej wersji wszystkie trzy suwaki kolorów wracają do 50%. Kolejne wybory zapisują się w ustawieniach jak dotąd.
 
 Trzy suwaki intensywności korzystają ze wspólnej palety poglądowej.
 
-Główne sekcje menu mają nagłówki pełnej szerokości. Polecenie „Kontynuuj bez migracji” otwiera osobny zapis drugiego typu projektu.
+Główne sekcje menu mają nagłówki pełnej szerokości.
 
 Suwaki kolorów mają zakres 0–100% i krok 10 punktów procentowych. Punkt 50% odpowiada dotychczasowym kolorom domyślnym, a 100% maksymalnemu nasyceniu. Pomoc w ustawieniach otwiera dymek, a podglądy typów projektu są widoczne od pierwszego okna migracji.
 
@@ -16,7 +22,7 @@ Podglądy GRAFU i SIATKI są bez zewnętrznych obramowań, także w migracji, mi
 
 Menu projektu i Więcej opcji korzystają ze wspólnego stylu nagłówków, wierszy akcji i poziomych separatorów między grupami.
 
-Nowe identyfikatory projektu i sesji zapisu mają format UUIDv7. Aplikacja nadal odczytuje identyfikatory zapisane w starszych projektach. `PRZEKAZANIE.md` i `QA_REPORT.md` opisują wydanie 3.2.95.
+Nowe identyfikatory projektu i sesji zapisu mają format UUIDv7. Aplikacja nadal odczytuje identyfikatory zapisane w starszych projektach.
 
 # Drabinka Master 3.2.95
 

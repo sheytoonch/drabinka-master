@@ -161,13 +161,15 @@
 /* Board design system: a single palette for both models. Local geometry is
    supplied by each layout; the presentation layer uses the same tokens. */
 :root{
+ --dm-app-frame-fill:color-mix(in srgb,var(--dm-base-canvas) calc(var(--dm-intensity-moderate) * 100%),var(--dm-base-section));
+ --dm-board-chrome-fill:var(--dm-app-frame-fill);
  --dm-board-panel-fill:var(--dm-color-canvas);
  --dm-board-panel-text:var(--dm-color-ink-light);
  --dm-board-chapter-fill:var(--dm-color-chapter-dark);
  --dm-board-between-fill:var(--dm-color-canvas);
  --dm-guide-color:var(--dm-ui-guide);
  --dm-board-frame-color:var(--dm-color-frame-dark);
- --dm-scroll-track:var(--dm-color-field-dark);
+ --dm-scroll-track:var(--dm-board-chrome-fill);
  --dm-scroll-thumb:var(--dm-color-frame-dark);
  --dm-board-description-fill:var(--dm-color-field-dark);
  --dm-board-description-hover-fill:var(--dm-color-field-hover-dark);
@@ -199,6 +201,7 @@
  --dm-warning-ring:inset 0 0 0 var(--dm-border-width-thin) var(--dm-ui-warning-edge);
 }
 html[data-theme="light"]{
+ --dm-board-chrome-fill:color-mix(in srgb,var(--dm-base-border) calc(var(--dm-intensity-low) * 100%),var(--dm-base-white));
  --dm-light-board:var(--dm-color-gap-light);
  --dm-light-side:var(--dm-light-board);
  --dm-board-panel-fill:var(--dm-light-side);
@@ -207,7 +210,6 @@ html[data-theme="light"]{
  --dm-board-between-fill:var(--dm-light-board);
  --dm-guide-color:var(--dm-ui-guide);
  --dm-board-frame-color:var(--dm-color-separator-light);
- --dm-scroll-track:var(--dm-light-side);
  --dm-scroll-thumb:var(--dm-color-gray-strong);
  --dm-board-description-fill:var(--dm-light-board);
  --dm-board-description-hover-fill:var(--dm-color-border-light);

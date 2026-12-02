@@ -1,4 +1,4 @@
-// Generated verbatim sections from HTML SHA256 6aae071e2a0279351de56aa521dbe82018569c5a4a6d7d411c12aed445a2df44; adapters supply dependencies. DO NOT EDIT.
+// Generated verbatim sections from HTML SHA256 7c140481d3ac8fab7f8971b814e8a2d4fd36e6eb2513b36019b8d3d0309ed3b0; adapters supply dependencies. DO NOT EDIT.
 import {validation,isRecord} from './core.mjs';
 const STORAGE_BACKUP_LIMIT=5;
 const __dmImports={'09-storage-state':{normalizeProjectStamp,projectFingerprint,isRecord,workspaceDatabaseKey:type=>'workspace:'+type},'05-validation':validation,'00-core':{inferProjectType:p=>p.boardMode}};

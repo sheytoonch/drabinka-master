@@ -26,7 +26,7 @@ html[data-theme="light"] .dm-tutorial-outline,html[data-theme="light"] .dm-tutor
 
 /* Nagłówek biblioteki jest w normalnym przepływie, niezależnie od wysokości panelu. */
 .dock{box-sizing:border-box;min-height:var(--dm-dock-collapsed-min)!important;}
-.dock-header{display:flex;align-items:center;gap:var(--dm-space-section);flex:0 0 calc(var(--dm-dock-title-height) + 2 * var(--dm-space-tight) );min-width:0;padding:var(--dm-space-tight) var(--dm-space-section);box-sizing:border-box;background:var(--dm-ui-surface);}
+.dock-header{display:flex;align-items:center;gap:var(--dm-space-section);flex:0 0 calc(var(--dm-dock-title-height) + 2 * var(--dm-space-tight) );min-width:0;padding:var(--dm-space-tight) var(--dm-space-section);box-sizing:border-box;}
 .dock .dock-mini-title,.dock.is-collapsed .dock-mini-title{display:flex;align-items:center;position:static;flex:1 1 auto;min-width:max-content;height:var(--dm-dock-title-height);padding:0;background:none;box-sizing:border-box;white-space:nowrap;line-height:normal;}
 .dock .dock-mini-title:hover{background:var(--dm-ui-hover);}
 .dock-search-input{box-sizing:border-box;flex:0 1 var(--dm-dock-search-preferred-width);min-width:0;height:var(--dm-label-search-height);padding:var(--dm-space-tight) var(--dm-space-standard);border:var(--dm-border-width-thin) solid var(--dm-ui-border);border-radius:var(--dm-radius-control);background:var(--dm-ui-field);color:var(--dm-ui-text);font:var(--dm-font-size-body)/var(--dm-line-compact) var(--dm-font-family-ui);}
@@ -87,8 +87,7 @@ html[data-theme="light"] .app,
 html[data-theme="light"] .upper-scroll,
 html[data-theme="light"] .chapter-middle,
 html[data-theme="light"] .graph-board{background:var(--dm-light-board);}
-html[data-theme] :is(.chapter-left,.chapter-right),
-html[data-theme="light"] .upper-head > :is(.panel-cap.left,.panel-cap.right){background:var(--dm-board-panel-fill);}
+html[data-theme] :is(.chapter-left,.chapter-right){background:var(--dm-board-panel-fill);}
 /* The field is shared; its layout/height is still owned by the model. */
 html[data-theme] .chapter-left .chapter-desc{
  background:var(--dm-board-description-fill);color:var(--dm-board-description-text);border-color:transparent;
@@ -96,7 +95,6 @@ html[data-theme] .chapter-left .chapter-desc{
 html[data-theme] .chapter-left .chapter-desc:is(:hover,:focus){
  background:var(--dm-board-description-hover-fill);border-color:var(--dm-board-description-hover-border);
 }
-html[data-theme="light"] .upper-head{background:var(--dm-ui-surface);}
 html[data-theme="light"] .track-head,
 html[data-theme="light"] .flip-title,
 html[data-theme="light"] .compact-trackname,
@@ -146,12 +144,6 @@ html .h-rail-wrap .h-rail-arrow:disabled{opacity:var(--dm-intensity-moderate);}
  outline:var(--dm-border-width-strong) solid var(--dm-ui-focus)!important;
  outline-offset:calc(-1 * var(--dm-border-width-thin));
 }
-
-/* Zachowaj kolor szyny także na końcach przewijania. */
-html .h-rail-grid{background:var(--dm-scroll-track);}
-
-
-html[data-theme="light"] .dock{background:var(--dm-light-board);border-top-color:var(--dm-ui-border);}
 
 /* Natywny suwak potrzebuje miejsca na zawartość powyżej korytka.
    Zawartość chowamy nad widoczną szyną, nie obcinamy suwaka. */

@@ -1,4 +1,4 @@
-// Generated verbatim sections from HTML SHA256 6aae071e2a0279351de56aa521dbe82018569c5a4a6d7d411c12aed445a2df44; adapters supply dependencies. DO NOT EDIT.
+// Generated verbatim sections from HTML SHA256 7c140481d3ac8fab7f8971b814e8a2d4fd36e6eb2513b36019b8d3d0309ed3b0; adapters supply dependencies. DO NOT EDIT.
 // DM_ANALYTICS_BEGIN
 const DM_ANALYTICS_STATUS=['Nie rozpoczęto','Planowanie','Pisanie','Napisano','Redakcja','Ukończono'];
 const DM_WRITING_MAX=1000000000;

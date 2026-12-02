@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {html,fixture} from '../scripts/source.mjs';
+import {minimal} from '../fixtures/minimal.mjs';
 const {chromium}=await import(process.env.QA_PLAYWRIGHT_MODULE||'playwright-core');
 const reports=new URL('../reports/',import.meta.url);let browser,server,url;const browserCoverage=[];
 const extended=html.replace(/(<script type="application\/json" id="dm-qa-fixture">)[\s\S]*?(<\/script>)/,(_,a,b)=>a+JSON.stringify({...fixture,tracks:[...fixture.tracks,...Array.from({length:40},(_,i)=>({id:`scroll-test-${i}`,name:`Wątek testowy ${String(i).padStart(2,'0')}`,color:'#aabbcc'}))]}).replaceAll('<','\\u003c')+b);
@@ -30,7 +31,8 @@ after(async()=>{
 });
 const wait=async p=>{await p.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});await p.waitForTimeout(350)};
 const button=(p,action)=>p.locator(`[data-action="${action}"]`).first();
-const click=async(p,action)=>{if(action==='switch-project-type')await button(p,'toolbar-menu').click();await button(p,action).click();if(action==='switch-project-type')await p.locator('[data-mig-open]').click();await wait(p)};
+const click=async(p,action)=>{await button(p,action).click();await wait(p)};
+const openOtherWorkspace=async p=>{await button(p,'toolbar-menu').click();await click(p,'open-other-project')};
 function scenario(name,fn,path='/'){test(name,{skip:!!process.env.QA_MOCK_STORAGE&&/^(B17:|REAL-)/.test(name)},async()=>{const c=await browser.newContext({viewport:{width:1800,height:1000},reducedMotion:'reduce'});const p=await c.newPage();p.setDefaultTimeout(6000);const errors=[];p.on('pageerror',e=>errors.push(String(e)));try{if(process.env.QA_BROWSER_COVERAGE)await p.coverage.startJSCoverage({resetOnNavigation:false,reportAnonymousScripts:true});if(process.env.QA_MOCK_STORAGE){await p.evaluate(()=>{const values=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)}});Object.defineProperty(window,'indexedDB',{value:undefined})});await p.setContent(path==='/extended'?extended:html,{waitUntil:'domcontentloaded'})}else await p.goto(url+path);await p.locator('.graph-node').first().waitFor();if(await p.getByText('Nie teraz',{exact:true}).isVisible())await p.getByText('Nie teraz',{exact:true}).click();await wait(p);await fn(p,c);assert.deepEqual(errors,[],'Nieobsłużone błędy JS')}catch(e){const stem=name.split(':')[0];await p.screenshot({path:fileURLToPath(new URL(stem+'.png',reports))}).catch(()=>{});await writeFile(new URL(stem+'.txt',reports),String(e.stack)+'\n'+errors.join('\n'));throw e}finally{if(process.env.QA_BROWSER_COVERAGE){const entries=await p.coverage.stopJSCoverage().catch(()=>[]);for(const e of entries)if(e.source?.includes('__dmFactory'))browserCoverage.push({case:name,url:e.url,source:e.source,functions:e.functions});}await c.close()}})}
 async function geometry(p){return p.evaluate(()=>{const board=document.querySelector('.graph-board');const nodes=[...board.querySelectorAll('.graph-node')].map(n=>({id:n.dataset.graphEvent,x:n.offsetLeft,y:parseFloat(n.style.top),w:n.offsetWidth,h:n.offsetHeight}));const byId=new Map(nodes.map(n=>[n.id,n]));const relations=JSON.parse(document.querySelector('#dm-qa-fixture').textContent).graphRelations;const overlaps=[],sequences=[],equal=[],wires=[];for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=nodes[i],b=nodes[j];if(a.x<b.x+b.w-.75&&b.x<a.x+a.w-.75&&a.y<b.y+b.h-.75&&b.y<a.y+a.h-.75)overlaps.push([a.id,b.id])}for(const r of relations){const a=byId.get(r.from),b=byId.get(r.to);if(!a||!b)continue;if(r.type==='sequence'&&(Math.abs(b.y-a.y-a.h)>1||Math.abs(a.x-b.x)>1))sequences.push(r);if(r.type==='equal'&&Math.abs(a.y+a.h/2-b.y-b.h/2)>1)equal.push(r)}for(const path of board.querySelectorAll('.graph-wire-equal')){const len=path.getTotalLength(),a=path.getPointAtLength(0),b=path.getPointAtLength(len),lo=Math.min(a.x,b.x),hi=Math.max(a.x,b.x);const bends=Array.from({length:11},(_,i)=>path.getPointAtLength(len*i/10)).some(q=>Math.abs(q.y-a.y)>0.75);const hits=nodes.filter(n=>n.x<hi-1&&n.x+n.w>lo+1&&n.y<a.y-.75&&n.y+n.h>a.y+.75).map(n=>n.id);const clearance=nodes.filter(n=>n.x<hi-1&&n.x+n.w>lo+1&&Math.max(n.y-a.y,a.y-n.y-n.h)<17).map(n=>n.id);const endpoints=[a,b].every(q=>nodes.some(n=>Math.abs(q.y-(n.y+n.h/2))<=1.5&&Math.min(Math.abs(q.x-n.x),Math.abs(q.x-n.x-n.w))<=1.5));wires.push({key:path.dataset.wireKey,bends,hits,clearance,endpoints})}return {count:nodes.length,overlaps,sequences,equal,wires}})}
 function assertGeometry(g,{wires=true}={}){assert.equal(g.count,153);assert.deepEqual(g.overlaps,[],'Nakładanie');assert.deepEqual(g.sequences,[],'Sekwencje');if(wires){assert.deepEqual(g.equal,[],'Równoczesność');assert.equal(g.wires.length,27);assert.deepEqual(g.wires.filter(w=>w.bends||w.hits.length||w.clearance.length||!w.endpoints),[],'Geometria przewodów')}}
@@ -50,17 +52,134 @@ scenario('UI-03: accent insensitive track search, empty result',async p=>{await 
 scenario('UI-04: search escape preserves graph',async p=>{await click(p,'search-toggle');await p.locator('.search-input').fill('x-no-such-event-x');assert.equal(await p.locator('.tile.search-dimmed').count(),153);await p.keyboard.press('Escape');assert.equal(await p.locator('.search-panel').isVisible(),false);assert.equal(await p.locator('.tile.search-dimmed').count(),0);assertGeometry(await geometry(p))});
 scenario('UI-05: label visibility toggles and restores',async p=>{const state=()=>p.locator('.app').evaluate(e=>e.classList.contains('tile-labels-hidden'));const before=await state();await click(p,'toggle-tile-labels');assert.notEqual(await state(),before);await click(p,'toggle-tile-labels');assert.equal(await state(),before);assertGeometry(await geometry(p))});
 scenario('UI-06: notes and encyclopedia navigation',async p=>{if(!(await p.locator('.notes-widget').evaluate(e=>e.classList.contains('is-open'))))await click(p,'notes-toggle');assert.ok(await p.locator('.notes-editor').count()>0);await p.locator('[data-action="notes-switch"][data-tab="wiki"]').click();await wait(p);assert.ok(await p.locator('.wiki-category').count()>0);await p.locator('[data-action="notes-switch"][data-tab="notes"]').click();await wait(p);assert.equal(await p.locator('.notes-editor').count(),fixture.noteSections.length)});
+scenario('UI-06a: szerokość notatnika zmieniana za lewą krawędź',async p=>{
+ const panel=p.locator('.notes-panel'),handle=p.locator('[data-resize-panel="notes"]');
+ await click(p,'notes-toggle');
+ const original=await panel.boundingBox(),editor=await p.locator('.notes-editor').first().elementHandle();
+ const drag=async offset=>{
+  const {x,y,width}=await handle.boundingBox();
+  const edge=x+width/2;
+  assert.equal(await p.evaluate(({edge,y})=>document.elementFromPoint(edge,y)?.dataset.resizePanel,{edge,y:y+100}),'notes');
+  await p.mouse.move(edge,y+100);await p.mouse.down();
+  await p.mouse.move(edge+offset,y+100,{steps:5});
+ };
+ await drag(-180);
+ const enlarged=await panel.boundingBox();
+ assert.equal(enlarged.width,original.width+180);
+ assert.equal(enlarged.x+enlarged.width,original.x+original.width);
+ assert.ok(await p.locator('.notes-editor').first().evaluate((node,initial)=>node===initial,editor));
+ await p.mouse.up();
+ await drag(60);
+ assert.equal((await panel.boundingBox()).width,enlarged.width-60);
+ await p.evaluate(()=>window.dispatchEvent(new Event('blur')));
+ await p.mouse.up();
+ assert.equal((await panel.boundingBox()).width,enlarged.width);
+ assert.equal(await handle.getAttribute('aria-valuenow'),String(enlarged.width));
+ await handle.press('ArrowRight');
+ assert.ok((await panel.boundingBox()).width<enlarged.width);
+ await handle.press('ArrowLeft');
+ assert.equal((await panel.boundingBox()).width,enlarged.width);
+ await handle.press('End');
+ const widest=await panel.boundingBox();
+ assert.ok(widest.x>0);
+ assert.equal(widest.width,Number(await handle.getAttribute('aria-valuemax')));
+ await handle.press('Home');
+ assert.equal((await panel.boundingBox()).width,original.width);
+ await drag(-180);await p.mouse.up();
+ await p.locator('[data-action="notes-switch"][data-tab="wiki"]').click();
+ assert.equal((await panel.boundingBox()).width,enlarged.width);
+ await click(p,'notes-expand');
+ assert.equal(await handle.isVisible(),false);
+ await click(p,'notes-expand');
+ await click(p,'notes-close');
+ assert.equal(await handle.isVisible(),false);
+ await click(p,'notes-toggle');
+ await p.setViewportSize({width:320,height:900});
+ const compact=await panel.boundingBox();
+ assert.ok(compact.x>0&&compact.x+compact.width===320);
+ await handle.waitFor({state:'hidden'});
+ await p.setViewportSize({width:1800,height:1000});
+ assert.equal((await panel.boundingBox()).width,enlarged.width);
+ await handle.waitFor({state:'visible'});
+});
 scenario('UI-07: add notes then undo and redo',async p=>{if(!(await p.locator('.notes-widget').evaluate(e=>e.classList.contains('is-open'))))await click(p,'notes-toggle');const n=await p.locator('.notes-editor').count();await click(p,'notes-add');assert.equal(await p.locator('.notes-editor').count(),n+1);await p.locator('.toolbar').click({position:{x:5,y:5}});await p.keyboard.press('Control+z');await wait(p);assert.equal(await p.locator('.notes-editor').count(),n);await p.keyboard.press('Control+y');await wait(p);assert.equal(await p.locator('.notes-editor').count(),n+1)});
-scenario('UI-08: SIATKA three modes preserve tile identities',async p=>{await click(p,'switch-project-type');await p.locator('.chapter .tile').first().waitFor();const ids=()=>p.locator('.chapter .tile').evaluateAll(es=>es.map(e=>e.dataset.event).sort());const before=await ids();assert.ok(before.length>0);for(let i=0;i<3;i++){await click(p,'toggle-column-compact');assert.deepEqual(await ids(),before);assert.equal(await button(p,'toggle-compact').isDisabled(),true)}});
+scenario('UI-08: SIATKA three modes preserve tile identities',async p=>{await openOtherWorkspace(p);await p.locator('.chapter .tile').first().waitFor();const ids=()=>p.locator('.chapter .tile').evaluateAll(es=>es.map(e=>e.dataset.event).sort());const before=await ids();assert.ok(before.length>0);for(let i=0;i<3;i++){await click(p,'toggle-column-compact');assert.deepEqual(await ids(),before);assert.equal(await button(p,'toggle-compact').isDisabled(),true)}});
+scenario('UI-CHROME-01: wspólne tło nagłówków, szyn i etykiet',async p=>{
+ const frame=[27,42,61],light=[217,221,226];
+ for(const layout of ['graph','grid']){
+  if(layout==='grid')await openOtherWorkspace(p);
+  for(const theme of ['dark','light']){
+   await p.evaluate(value=>{document.documentElement.dataset.theme=value},theme);
+   await p.mouse.move(0,0);
+   const points=await p.evaluate(()=>{
+    const sample=(node,dx=5,dy=5)=>{
+     const {x,y}=node.getBoundingClientRect();return [Math.floor(x+dx),Math.floor(y+dy)];
+    };
+    const rails=[...document.querySelectorAll('.upper-scroll .dm-chapter-rail')];
+    const railPoint=rails.map(node=>{
+     const r=node.getBoundingClientRect(),scroll=node.closest('.upper-scroll').getBoundingClientRect();
+     if(r.width<=8||getComputedStyle(node).backgroundColor==='rgba(0, 0, 0, 0)')return null;
+     const top=Math.max(r.top,scroll.top),bottom=Math.min(r.bottom,scroll.bottom);
+     const mark=node.querySelector('.graph-rail-inspector-mark:not([hidden])')?.getBoundingClientRect();
+     const ranges=mark?[[top,Math.min(bottom,mark.top)],[Math.max(top,mark.bottom),bottom]]:[[top,bottom]];
+     const range=ranges.find(([start,end])=>end-start>48);
+     return range?sample(node,r.width/2,range[0]-r.top+24):null;
+    }).find(Boolean);
+    if(!railPoint)throw Error('Brak widocznego fragmentu tła szyny');
+    return {
+     toolbar:sample(document.querySelector('.toolbar'),4,4),
+     footer:sample(document.querySelector('.app-footer-info'),4,4),
+     description:sample(document.querySelector('.upper-head .panel-cap.left')),
+     board:sample(document.querySelector('.upper-head .center-head')),
+     summary:sample(document.querySelector('.upper-head .panel-cap.right')),
+     chapterRail:railPoint,
+     scroll:sample(document.querySelector('.h-rail-grid .spare')),
+     labelsHeader:sample(document.querySelector('.dock-header')),
+     labels:sample(document.querySelector('.dock-scroll')),
+    };
+   });
+   const png=(await p.screenshot({scale:'css'})).toString('base64');
+   const colors=await p.evaluate(async({png,points})=>{
+    const image=await createImageBitmap(new Blob([Uint8Array.from(atob(png),byte=>byte.charCodeAt(0))],{type:'image/png'}));
+    const canvas=new OffscreenCanvas(image.width,image.height),ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(image,0,0);image.close();
+    return Object.fromEntries(Object.entries(points).map(([name,[x,y]])=>[name,[...ctx.getImageData(x,y,1,1).data.slice(0,3)]]));
+   },{png,points});
+   for(const [name,rgb] of Object.entries(colors)){
+    const expected=theme==='dark'||name==='toolbar'||name==='footer'?frame:light;
+    assert.ok(rgb.every((value,i)=>Math.abs(value-expected[i])<=1),`${layout} ${theme} ${name}: ${rgb} zamiast ${expected}`);
+   }
+  }
+ }
+});
 scenario('UI-09: notes sanitizer in browser strips dangerous nodes and attrs',async p=>{const {readFile}=await import('node:fs/promises');const source=await readFile(new URL('../generated/notes.mjs',import.meta.url),'utf8');const clean=await p.evaluate(src=>Function(src.replace(/export \{[^}]+\};/,'')+';return sanitizeNoteHtml')()('<p onclick="alert(1)">ok<strong>bold</strong><script>alert(1)</script><svg><text>bad</text></svg><a href="javascript:alert(1)">link</a><img src="https://invalid.test/a.png"></p>'),source);assert.equal(clean,'<p>ok<strong>bold</strong>link</p>')});
 scenario('UI-10: minimap toggle does not lose events',async p=>{await click(p,'graph-nav-toggle');await click(p,'graph-nav-toggle');assertGeometry(await geometry(p))});
 scenario('UI-11: settings notification toggle and restore',async p=>{await click(p,'toolbar-menu');await click(p,'toolbar-settings');const b=p.locator('[data-settings-notification]').first();const initial=await b.isChecked();await b.click();assert.notEqual(await b.isChecked(),initial);await b.click();assert.equal(await b.isChecked(),initial);await p.locator('.dm-settings-modal [data-action="toolbar-settings-back"]').click();await wait(p);assertGeometry(await geometry(p))});
 // Real storage tests run only on HTTP in a fresh isolated browser profile.
 async function own(p){await p.locator('[data-action="return-project"]:visible').last().click();if(await p.locator('[data-mig-commit]').isVisible())await p.locator('[data-mig-commit]').click();await p.waitForFunction(()=>document.documentElement.dataset.testSession!=='true');await wait(p)}
+scenario('REAL-NOTES-01: szerokość panelu jest odtwarzana po odświeżeniu',async p=>{
+ await own(p);
+ const panel=p.locator('.notes-panel'),handle=p.locator('[data-resize-panel="notes"]');
+ await click(p,'notes-toggle');
+ const {x,y,width}=await handle.boundingBox();
+ await p.mouse.move(x+width/2,y+80);await p.mouse.down();
+ await p.mouse.move(x+width/2-140,y+80,{steps:5});await p.mouse.up();
+ const chosen=(await panel.boundingBox()).width;
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('drabinka-master-2-layout')).notesWidth),chosen);
+ await p.reload();
+ await p.locator('.project-name').waitFor();
+ await click(p,'notes-toggle');
+ assert.equal((await panel.boundingBox()).width,chosen);
+});
 async function dbRecord(p,type='graph'){return p.evaluate(type=>new Promise((resolve,reject)=>{const r=indexedDB.open('drabinka-master-storage-2',1);r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result;const tx=db.transaction('projects','readonly'),q=tx.objectStore('projects').get('workspace:'+type);q.onsuccess=()=>resolve(q.result??null);q.onerror=()=>reject(q.error);tx.oncomplete=()=>db.close()}}),type)}
 async function persisted(p,predicate,type='graph'){for(let i=0;i<50;i++){const v=await dbRecord(p,type);if(v&&predicate(v.project))return v;await p.waitForTimeout(200)}throw Error('Snapshot not persisted: '+type)}
 async function importProject(p,project,confirm=true){await p.locator('#import-file').setInputFiles({name:'qa.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});await p.locator('.project-switch-dialog').waitFor();await p.locator(`[data-project-switch="${confirm?'confirm':'cancel'}"]`).click();await wait(p)}
-async function exportProject(p){await click(p,'toolbar-menu');const d=p.waitForEvent('download');await button(p,'export').click();const download=await d;const stream=await download.createReadStream();const chunks=[];for await(const chunk of stream)chunks.push(chunk);return JSON.parse(Buffer.concat(chunks).toString())}
+async function readProjectDownload(download){
+ const stream=await download.createReadStream(),chunks=[];
+ for await(const chunk of stream)chunks.push(chunk);
+ return JSON.parse(Buffer.concat(chunks).toString());
+}
+async function exportProject(p){await click(p,'toolbar-menu');const d=p.waitForEvent('download');await button(p,'export').click();return readProjectDownload(await d)}
 const story=()=>{const x=structuredClone(fixture);x.projectName='QA własny projekt';return x};
 scenario('REAL-UUID-01: new IDs and storage writers use UUIDv7 alongside existing UUIDv4 IDs',async(p,c)=>{
  await c.addInitScript(()=>{Crypto.prototype.randomUUID=()=>{throw Error('Use UUIDv7')}});
@@ -93,7 +212,7 @@ scenario('REAL-03: JSON export-import roundtrip',async p=>{await own(p);await im
 scenario('REAL-04: demo edits isolated from own project',async p=>{await own(p);await importProject(p,story());const saved=await persisted(p,x=>x.projectName==='QA własny projekt');await click(p,'toolbar-menu');await button(p,'test-project').click();assert.equal(await p.locator('.project-switch-dialog').count(),0);await p.waitForFunction(()=>document.documentElement.dataset.testSession==='true');await click(p,'toggle-column-compact');await click(p,'toggle-column-compact');await p.locator('.graph-local-add').first().click();await p.locator('[data-track-picker-search]').fill('DEMO ONLY');await p.locator('[data-picker-create]').click();await wait(p);assert.deepEqual(contents((await dbRecord(p)).project),contents(saved.project));await p.reload();await p.locator('.graph-node').first().waitFor();assert.notEqual(await p.locator('html').getAttribute('data-test-session'),'true');assert.equal(await p.getByText('DEMO ONLY',{exact:true}).count(),0)});
 scenario('REAL-05: fallback when IndexedDB unavailable',async(p,c)=>{await own(p);await importProject(p,story());await persisted(p,x=>x.projectName==='QA własny projekt');await c.addInitScript(()=>{Object.defineProperty(window,'indexedDB',{value:undefined})});await p.reload();await p.locator('.graph-node').first().waitFor();assert.equal(await p.locator('.graph-node').count(),153);assert.notEqual(await p.locator('html').getAttribute('data-test-session'),'true')});
 scenario('REAL-06: corrupt input must not replace project',async p=>{await own(p);await importProject(p,story());const saved=await persisted(p,x=>x.projectName==='QA własny projekt');await p.locator('#import-file').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{bad')});await wait(p);assert.equal(await p.locator('.project-switch-dialog').count(),0);assert.deepEqual(contents((await dbRecord(p)).project),contents(saved.project))});
-scenario('REAL-07: two workspace projects do not overwrite each other',async p=>{await own(p);await importProject(p,story());const saved=await persisted(p,x=>x.projectName==='QA własny projekt');await click(p,'switch-project-type');await wait(p);if(await p.locator('html').getAttribute('data-test-session')==='true')await own(p);const grid={...story(),boardMode:'grid',projectName:'QA grid only'};for(const k of Object.keys(grid))if(k.startsWith('graph'))delete grid[k];await importProject(p,grid);await persisted(p,x=>x.projectName==='QA grid only','grid');assert.deepEqual(contents((await dbRecord(p,'graph')).project),contents(saved.project))});
+scenario('REAL-07: two workspace projects do not overwrite each other',async p=>{await own(p);await importProject(p,story());const saved=await persisted(p,x=>x.projectName==='QA własny projekt');await openOtherWorkspace(p);await wait(p);if(await p.locator('html').getAttribute('data-test-session')==='true')await own(p);const grid={...story(),boardMode:'grid',projectName:'QA grid only'};for(const k of Object.keys(grid))if(k.startsWith('graph'))delete grid[k];await importProject(p,grid);await persisted(p,x=>x.projectName==='QA grid only','grid');assert.deepEqual(contents((await dbRecord(p,'graph')).project),contents(saved.project))});
 scenario('REAL-08: denied localStorage write does not destroy committed IndexedDB project',async(p,c)=>{await own(p);await importProject(p,story());const saved=await persisted(p,x=>x.projectName==='QA własny projekt');await c.addInitScript(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(String(key).includes('checkpoint-v1'))throw new DOMException('QA full storage','QuotaExceededError');return original.call(this,key,value)}});await p.reload();await p.locator('.graph-node').first().waitFor();await importProject(p,{...story(),projectName:'QA next snapshot'});const next=await persisted(p,x=>x.projectName==='QA next snapshot');assert.deepEqual(next.project.events,saved.project.events);await p.reload();await p.locator('.graph-node').first().waitFor();assert.equal((await dbRecord(p)).project.projectName,'QA next snapshot')});
 scenario('REAL-09: second tab cannot silently discard committed content',async(p,c)=>{await own(p);await importProject(p,story());const saved=await persisted(p,x=>x.projectName==='QA własny projekt');const q=await c.newPage();try{await q.goto(p.url());await q.locator('.graph-node').first().waitFor();assert.equal(await q.locator('.graph-node').count(),153);await q.bringToFront();await wait(q);assert.deepEqual(contents((await dbRecord(q)).project),contents(saved.project));await p.bringToFront();await wait(p);assert.deepEqual(contents((await dbRecord(p)).project),contents(saved.project))}finally{await q.close()}});
 // Covering array checks interacting display modes; read actual DOM, not merely button attributes.
@@ -361,28 +480,76 @@ scenario('UI-COLOR-RANGE-01: the three independent sliders share the same sample
   }
  }
 });
-scenario('REAL-MIG-PREVIEW-01: the dirty migration prompt offers previews and a switch without conversion',async p=>{
- await own(p);await importProject(p,story());
- await persisted(p,x=>x.projectName==='QA własny projekt');
+async function showMigration(p){
+ await button(p,'toolbar-menu').click();await button(p,'switch-project-type').click();
+ const dialog=p.locator('.dm-migration-dialog[open]');await dialog.waitFor();return dialog;
+}
+scenario('REAL-MIG-PREVIEW-01: ręczne osadzenie i migracja bez zapisu do pliku',async p=>{
+ const project=minimal();project.graphRelations=[{type:'equal',from:'a2',to:'b2'}];
+ await own(p);await importProject(p,project);
+ const original=(await persisted(p,x=>x.projectName===project.projectName)).project;
  await p.locator('.project-name').dblclick();
  await p.locator('input:focus').fill('QA niezapisana zmiana przed migracją');
  await p.keyboard.press('Enter');
- await button(p,'toolbar-menu').click();await button(p,'switch-project-type').click();
- const dialog=p.locator('.dm-migration-dialog[open]');
- await dialog.locator('[data-mig-save]').waitFor();
+ await p.setViewportSize({width:770,height:500});
+ const dialog=await showMigration(p);
  assert.deepEqual(await dialog.locator('[data-migration-preview]').evaluateAll(nodes=>nodes.map(node=>node.dataset.migrationPreview)),['graph','grid']);
  assert.equal(await dialog.locator('[data-migration-preview] svg:visible').count(),2);
- assert.equal(await dialog.locator('[data-mig-commit]').count(),0);
- await dialog.getByRole('button',{name:'Kontynuuj bez migracji',exact:true}).click();
+ assert.deepEqual(await dialog.locator('footer button').allTextContents(),['Anuluj','Migruj','Zapisz i migruj']);
+ assert.equal(await dialog.locator('[data-mig-summary]').textContent(),'Automatycznie przeniesiemy 2 z 4 wydarzeń. Pozostałe trzeba ustawić ręcznie (2).');
+ assert.equal(await dialog.getByText('Zalecamy zapisanie projektu do pliku przed migracją.',{exact:true}).count(),1);
+ assert.equal(await dialog.getByText('Projekt ma zmiany, których jeszcze nie zapisano do pliku.',{exact:true}).count(),1);
+ await dialog.getByRole('button',{name:'Anuluj',exact:true}).click();
+ await dialog.waitFor({state:'hidden'});
+ assert.equal(await p.locator('.app.graph-mode-active').count(),1);
+ await showMigration(p);
+ const downloads=[];p.on('download',download=>downloads.push(download));
+ await dialog.getByRole('button',{name:'Migruj',exact:true}).click();
+ assert.match(await dialog.locator('[data-mig-status]').textContent(),/Zaznacz zgodę/);
+ await dialog.locator('[data-mig-consent]').check();
+ await dialog.getByRole('button',{name:'Migruj',exact:true}).click();
  await p.locator('.app:not(.graph-mode-active)').waitFor();
- const grid=await persisted(p,x=>x.boardMode==='grid','grid');
- assert.deepEqual(grid.project.events,{});
+ const grid=await persisted(p,x=>x.projectName==='QA niezapisana zmiana przed migracją','grid');
+ assert.deepEqual(grid.project.migrationWork.pending.sort(),['a1','b1']);
  const graph=await persisted(p,x=>x.projectName==='QA niezapisana zmiana przed migracją');
- assert.deepEqual(graph.project.events,story().events);
- await button(p,'toolbar-menu').click();await button(p,'switch-project-type').click();
- await dialog.getByRole('button',{name:'Kontynuuj bez migracji',exact:true}).click();
+ assert.deepEqual(graph.project.events,original.events);
+ assert.equal(graph.project.jsonBackupDirty,true);
+ assert.equal(graph.project.lastJsonExportAt,original.lastJsonExportAt);
+ assert.deepEqual(downloads,[]);
+ await openOtherWorkspace(p);
  await p.locator('.graph-node').first().waitFor();
  assert.equal(await p.locator('.project-name').textContent(),'QA niezapisana zmiana przed migracją');
+});
+scenario('REAL-MIG-SAVE-01: kopia projektu źródłowego i bezkonfliktowa migracja',async p=>{
+ const project=minimal();project.graphRelations=[{type:'before',from:'a1',to:'b1'},{type:'before',from:'b1',to:'a2'},{type:'before',from:'a2',to:'b2'}];
+ await own(p);await importProject(p,project);
+ await persisted(p,x=>x.projectName===project.projectName);
+ const dialog=await showMigration(p);
+ const summary='Automatycznie przeniesiemy 4 z 4 wydarzeń. Migracja jest bezkonfliktowa.';
+ assert.equal(await dialog.locator('[data-mig-summary]').textContent(),summary);
+ await dialog.locator('[data-mig-consent]').check();
+ const save=dialog.getByRole('button',{name:'Zapisz i migruj',exact:true});
+ await p.evaluate(()=>{window.qaCreateObjectURL=URL.createObjectURL;URL.createObjectURL=()=>{throw Error('Awaria zapisu testowego')}});
+ try{
+  await save.click();
+  assert.equal(await dialog.locator('[data-mig-status]').textContent(),'Nie udało się zapisać projektu do pliku.');
+  assert.equal(await p.locator('.app.graph-mode-active').count(),1);
+ }finally{await p.evaluate(()=>{URL.createObjectURL=window.qaCreateObjectURL;delete window.qaCreateObjectURL})}
+ const requested=p.waitForEvent('download');
+ await save.click();
+ const backup=await readProjectDownload(await requested);
+ assert.equal(backup.boardMode,'graph');
+ assert.equal(backup.projectName,project.projectName);
+ assert.deepEqual(backup.graphRelations,project.graphRelations);
+ await p.locator('.app:not(.graph-mode-active)').waitFor();
+ const {project:grid}=await persisted(p,x=>x.projectName===project.projectName,'grid');
+ assert.deepEqual(grid.events,backup.events);
+ assert.equal(grid.migrationWork,undefined);
+ assert.equal(grid.lastJsonExportAt,backup.lastJsonExportAt);
+ assert.equal(grid.jsonBackupDirty,true);
+ const reverse=await showMigration(p);
+ assert.equal(await reverse.locator('[data-mig-summary]').textContent(),summary);
+ await reverse.getByRole('button',{name:'Anuluj',exact:true}).click();
 });
 scenario('UI-SETTINGS-HELP-01: every setting has independent help and only pre-existing action icons',async p=>{
  await p.setViewportSize({width:390,height:700});
@@ -456,7 +623,7 @@ scenario('UI-SETTINGS-HELP-01: every setting has independent help and only pre-e
  assert.equal(await p.locator('#dm-analytics').count(),0);
  await p.locator('.dm-settings-close').click();
  await p.setViewportSize({width:1200,height:800});
- await click(p,'switch-project-type');
+ await openOtherWorkspace(p);
  await click(p,'toolbar-menu');
  await click(p,'toolbar-settings');
  await p.evaluate(()=>{document.documentElement.dataset.theme='light'});
@@ -497,7 +664,7 @@ scenario('UI-73-01: mode step touches the lower right corner',async p=>{for(cons
 
 scenario('AN-B21: compact right-aligned category selector and wider ranking bars',async p=>{await click(p,'analytics');const card=p.locator('[data-a-card=labels]');for(const [width,height] of [[1800,1000],[1211,858],[390,700]]){await p.setViewportSize({width,height});await wait(p);for(const theme of ['dark','light']){await p.evaluate(t=>document.documentElement.dataset.theme=t,theme);assert.ok(await card.evaluate(e=>{const h=e.querySelector('.dm-a-label-header'),s=h.querySelector('select').getBoundingClientRect(),r=h.getBoundingClientRect(),row=e.querySelector('.dm-a-rank>div');return s.width<=240.5&&Math.abs(r.right-s.right)<1&&row.children[1].getBoundingClientRect().width>row.children[0].getBoundingClientRect().width&&e.scrollWidth<=e.clientWidth+1}))}}});
 
-scenario('UI-79-01: summary label selection matches label library',async p=>{async function check(){const chip=p.locator('.summary-tag:visible').first();const id=await chip.getAttribute('data-summary-label');const lib=p.locator(`[data-drag-label="${id}"]`);const expected=await p.evaluate(id=>[...document.querySelectorAll('.tile[data-event]')].filter(t=>[...t.querySelectorAll('.attached-tag')].some(a=>a.dataset.attached===id)).map(t=>t.dataset.event).sort(),id);assert.ok(expected.length);const verify=async on=>{assert.deepEqual(await p.locator('.tile.label-match').evaluateAll(es=>es.map(e=>e.dataset.event).sort()),on?expected:[]);assert.ok((await p.locator(`[data-summary-label="${id}"]`).evaluateAll(es=>es.map(e=>e.getAttribute('aria-pressed')))).every(x=>x===String(on)));assert.equal(await lib.evaluate(e=>e.classList.contains('label-focus')),on)};await chip.click();await verify(true);await chip.click();await verify(false);await lib.click();await verify(true);await chip.click();await verify(false);await chip.focus();await chip.press('Space');await verify(true);await lib.click();await verify(false)}await check();await click(p,'graph-chapters');await check();await click(p,'switch-project-type');await p.locator('.chapter .tile').first().waitFor();await check()});
+scenario('UI-79-01: summary label selection matches label library',async p=>{async function check(){const chip=p.locator('.summary-tag:visible').first();const id=await chip.getAttribute('data-summary-label');const lib=p.locator(`[data-drag-label="${id}"]`);const expected=await p.evaluate(id=>[...document.querySelectorAll('.tile[data-event]')].filter(t=>[...t.querySelectorAll('.attached-tag')].some(a=>a.dataset.attached===id)).map(t=>t.dataset.event).sort(),id);assert.ok(expected.length);const verify=async on=>{assert.deepEqual(await p.locator('.tile.label-match').evaluateAll(es=>es.map(e=>e.dataset.event).sort()),on?expected:[]);assert.ok((await p.locator(`[data-summary-label="${id}"]`).evaluateAll(es=>es.map(e=>e.getAttribute('aria-pressed')))).every(x=>x===String(on)));assert.equal(await lib.evaluate(e=>e.classList.contains('label-focus')),on)};await chip.click();await verify(true);await chip.click();await verify(false);await lib.click();await verify(true);await chip.click();await verify(false);await chip.focus();await chip.press('Space');await verify(true);await lib.click();await verify(false)}await check();await click(p,'graph-chapters');await check();await openOtherWorkspace(p);await p.locator('.chapter .tile').first().waitFor();await check()});
 
 scenario('AN-B22: shared row separators, single percent headings and no repeated project name',async p=>{await click(p,'analytics');assert.equal(await p.locator('.dm-a-top').innerText(),'ANALITYKA');const styles=await p.locator('.dm-a-rank>div,.dm-a-balance-scroll>.dm-a-balance,.dm-a-track-total,.dm-a-track-total-head').evaluateAll(es=>es.map(e=>{const c=getComputedStyle(e);return JSON.stringify([c.borderBottomWidth,c.borderBottomColor,c.paddingTop,c.paddingBottom,c.marginTop,c.marginBottom])}));assert.ok(styles.length>30);assert.equal(new Set(styles).size,1);assert.ok(styles[0].includes('1px'));await p.locator('[data-a-writing]').click();const heads=await p.locator('.dm-a-writing table thead th').allTextContents();assert.equal(heads.filter(x=>x==='%').length,3);assert.ok(heads.every(x=>!x.toLowerCase().includes('% celu')))});
 

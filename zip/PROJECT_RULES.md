@@ -213,8 +213,8 @@ Panel podsumowania nie może zwiększać wysokości planszy migracyjnej; nadmiar
 Po zaakceptowaniu migracji projekt jest normalną SIATKĄ. Nieosadzenie to dodatkowa cecha wydarzenia, nie osobny tryb edytora. Nie wymuszać wyłączenia kompaktowania, lokalnego renderu, normalnych operacji przenoszenia ani migracji powrotnej. Zwykłe przenoszenie może zmienić rozdział i wątek. Równoległość pozostaje aktywna, dopóki użytkownik świadomie nie rozdzieli grupy; sprzeczny ruch wymaga zgody na zwolnienie odziedziczonych ograniczeń przenoszonych wydarzeń. Oryginalne metadane pozostają w archiwum i źródłowym slocie; Undo/Redo obejmuje również decyzje o powiązaniach. Bez zgody nie modyfikować ograniczeń. W migracji powrotnej zachować aktywne relacje źródłowe i kolejność wątków, ale nie tworzyć równoczesności z roboczych wierszy. Nie wymagać wcześniejszego zakończenia osadzania. Złote strefy, przestrzenie międzyrozdziałowe i ręczny eksport bez zmian; żadnych nowych instrukcji na planszy.
 
 
-## v3.2.1 — wejście do migracji
-Migracja jest dostępna wyłącznie jako jawna operacja w menu Opcje → MIGRACJA. Nie istnieje osobny edytowalny podgląd z wyłączonymi narzędziami: po potwierdzeniu działa normalny projekt. Przed migracją wymagany jest ręczny aktualny eksport JSON, jeśli dotychczasowy status istotnych zmian jest brudny; sprawdzenie również bezpośrednio przed zatwierdzeniem. Brak automatycznego eksportu, bez zmian zasad statusu JSON; czysty import, nieistotne zmiany i demonstracja są wyjątkami zgodnie z dotychczasowymi regułami. Otwarcie osobnego zapisu to odrębna operacja.
+## Wejście do migracji, aktualizacja v3.4.0
+Migracja jest dostępna wyłącznie jako jawna operacja w menu Opcje → MIGRACJA. Po zatwierdzeniu działa normalny projekt. Okno pokazuje liczbę wydarzeń przenoszonych automatycznie, informację o pozostałych oraz zalecenie wcześniejszego zapisu do pliku. Udostępnia „Anuluj”, „Migruj” i „Zapisz i migruj”. Zapis do pliku jest zalecany także dla projektu z niezapisanymi zmianami. „Zapisz i migruj” uruchamia ręczny eksport projektu źródłowego przed zatwierdzeniem migracji. Zachować kontrolę zgodności źródła i zgody na zastąpienie docelowego slotu. Osobny zapis jest dostępny jako odrębna opcja w menu.
 
 
 ## v3.2.3 – domykanie jednoznaczności po decyzji autora
@@ -222,7 +222,7 @@ Po ręcznym osadzeniu ponownie wnioskuj w dotkniętych sekcjach. Ustalaj automat
 
 
 ## v3.2.4 – wybór typu projektu
-Na jawne życzenie użytkownika okno NOWY PROJEKT zawiera krótkie porównanie wizualne GRAFU i SIATKI oraz informację o późniejszej migracji i wymaganym aktualnym zapisie JSON. Wyjaśnienie wyłącznie w miejscu podejmowania decyzji, nie na planszy. Natywne radio i etykiety.
+Na jawne życzenie użytkownika okno NOWY PROJEKT zawiera krótkie porównanie wizualne GRAFU i SIATKI oraz informację o późniejszej migracji i zalecanym zapisie projektu do pliku. Wyjaśnienie wyłącznie w miejscu podejmowania decyzji, nie na planszy. Natywne radio i etykiety.
 
 ## Język interfejsu – obowiązuje od v3.2.6
 Interfejs jest przeznaczony dla użytkowników nietechnicznych. Nazwa formatu JSON, jego składnia i techniczne kody błędów nie są komunikatami dla użytkownika. Używamy określeń „projekt”, „plik projektu”, „zapis projektu do pliku”, „wczytanie projektu z pliku”, „kopia projektu”. Nazwę formatu zachowujemy w kodzie i dokumentacji technicznej. Rozszerzenie i zawartość pliku bez zmian. Zasada obejmuje menu, alerty, podpowiedzi, stopkę, samouczek, migrację, odzyskiwanie i błędy. Nie zmieniamy ręcznego charakteru zapisu ani kryteriów istotności zmian.

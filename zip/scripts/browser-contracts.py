@@ -1317,6 +1317,21 @@ def shared_headers(b,h,reference=None,themes=('dark','light')):
   if kind.startswith(('notes','wiki')):
    assert header.locator('.notes-expand-icon').is_visible()==('modal' not in kind),kind
    assert header.locator('.notes-restore-icon').is_visible()==('modal' in kind),kind
+   covered=header.evaluate('''header=>{
+    const bounds=header.getBoundingClientRect();
+    const controls=[...header.querySelectorAll('button')];
+    return controls.flatMap((button,index)=>{
+     const rect=button.getBoundingClientRect();
+     const inside=rect.left>=bounds.left&&rect.right<=bounds.right&&rect.top>=bounds.top&&rect.bottom<=bounds.bottom;
+     const reachable=button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+     const overlaps=controls.slice(index+1).some(other=>{
+      const box=other.getBoundingClientRect();
+      return rect.left<box.right&&rect.right>box.left&&rect.top<box.bottom&&rect.bottom>box.top;
+     });
+     return inside&&reachable&&!overlaps?[]:[button.dataset.tab||button.dataset.action];
+    });
+   }''')
+   assert not covered,(kind,theme,width,'overlapping or clipped controls',covered)
   if old_css:
    shot=Image.open(BytesIO(header.screenshot(animations='disabled'))).convert('RGB')
    try:
@@ -1330,10 +1345,11 @@ def shared_headers(b,h,reference=None,themes=('dark','light')):
    finally:p.locator('style').first.evaluate('(n,s)=>n.textContent=s',current_css)
   log('shared header '+kind+' '+theme+' '+str(width),{'buttons':buttons.count(),'reference':bool(old_css),'geometry':snap[0]['rect']})
  for theme in themes:
-  for width in (1440,1024,390):
+  for width in (1440,1024,390,320):
    p.set_viewport_size({'width':width,'height':900});p.evaluate('t=>document.documentElement.dataset.theme=t',theme)
-   click(p,'toolbar-menu');click(p,'toolbar-settings');inspect('.dm-settings-header','settings',theme,width);p.locator('.dm-settings-modal .dm-settings-close:visible').click()
-   click(p,'analytics');inspect('.dm-a-top','analytics',theme,width);p.locator('.dm-analytics .dm-settings-close').click()
+   if width!=320:
+    click(p,'toolbar-menu');click(p,'toolbar-settings');inspect('.dm-settings-header','settings',theme,width);p.locator('.dm-settings-modal .dm-settings-close:visible').click()
+    click(p,'analytics');inspect('.dm-a-top','analytics',theme,width);p.locator('.dm-analytics .dm-settings-close').click()
    click(p,'notes-toggle');p.locator('[data-action=notes-switch][data-tab=notes]').click();inspect('.notes-top','notes side',theme,width)
    click(p,'notes-expand');inspect('.notes-top','notes modal',theme,width)
    p.locator('[data-action=notes-switch][data-tab=wiki]').click();inspect('.notes-top','wiki modal',theme,width)

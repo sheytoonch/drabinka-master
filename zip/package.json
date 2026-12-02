@@ -1,6 +1,6 @@
 {
   "name": "drabinka-master-qa",
-  "version": "3.2.109",
+  "version": "3.4.1",
   "private": true,
   "type": "module",
   "packageManager": "yarn@4.19.0",

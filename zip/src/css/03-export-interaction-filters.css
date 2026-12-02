@@ -181,7 +181,7 @@ html[data-theme="dark"] .search-clear:hover:not(:disabled){background:var(--dm-b
 html[data-theme="dark"] .tile.search-dimmed, html[data-theme="dark"] .tile.search-dimmed:hover{opacity:var(--dm-intensity-low);filter:grayscale(1);box-shadow:none;}
 
 /* dokument notatek + automatyczna encyklopedia etykiet */
-.notes-tabs{display:flex;gap:var(--dm-space-tight);align-items:center;min-width:0;}
+.notes-tabs{display:flex;gap:var(--dm-space-tight);align-items:center;}
 .notes-view-tab{color:inherit;border:0;background:transparent;border-bottom:var(--dm-border-width-strong) solid transparent;padding:var(--dm-space-standard) var(--dm-space-standard);font-size:var(--dm-type-section-size);font-weight:var(--dm-font-weight-bold);cursor:pointer;opacity:var(--dm-intensity-medium);}
 .notes-view-tab.active{border-bottom-color:var(--dm-ui-focus);opacity:1;}
 .notes-view-tab:hover{opacity:1;}

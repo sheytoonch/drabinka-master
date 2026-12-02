@@ -85,7 +85,7 @@ const GRAPH_LAYOUT_POLICY=Object.freeze({
  relationSlackWeight:1.25,wireSlackWeight:.09,
  compactIterations:65,compactStepThresholdPx:.015,compactCurrentWeight:.25,compactTargetWeight:.75
 });
-const APP_VERSION='3.2.109';
+const APP_VERSION='3.4.1';
 // Preferencje powiadomień: globalne dla obu projektów, niezależne od historii i JSON.
 const NOTIFICATION_KEY='drabinka-master-2-notifications';
 const NOTIFICATION_GROUPS=[
@@ -111,7 +111,7 @@ function setNotificationPref(key,value){
 window.addEventListener('storage',e=>{if(e.key===NOTIFICATION_KEY||e.key===null){notificationPrefs=readNotificationPrefs();if(!notificationEnabled('tooltips'))clearTooltip();root.querySelectorAll('[data-settings-notification]').forEach(input=>{input.checked=notificationEnabled(input.dataset.settingsNotification)});}});
 function notificationConfirm(key,message){return !notificationEnabled(key)||window.confirm(message)}
 
-const APP_VERSION_DATE='2026-12-01';
+const APP_VERSION_DATE='2026-12-02';
 const THEME_STORAGE_KEY='drabinka-master-2-theme';
 let theme='dark';
 try{const savedTheme=localStorage.getItem(THEME_STORAGE_KEY);if(savedTheme==='light'||savedTheme==='dark')theme=savedTheme}catch{}

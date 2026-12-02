@@ -20,9 +20,10 @@ test('TOK-02: wspólne parametry kolumn i skok pochodzą z CSS; brak starych źr
 });
 test('TOK-03: paleta planszy ma jedno źródło i wspólną regułę powierzchni sekcji',()=>{
  const tokens=read('css/00-design-tokens.css');
- for(const name of ['--dm-board-chapter-fill','--dm-board-between-fill','--dm-board-frame-color','--dm-guide-color','--dm-scroll-track','--dm-scroll-thumb','--dm-board-description-fill']){
+ for(const name of ['--dm-board-chapter-fill','--dm-board-between-fill','--dm-board-frame-color','--dm-guide-color','--dm-board-chrome-fill','--dm-scroll-thumb','--dm-board-description-fill']){
   const pattern=new RegExp(name+'\\s*:','g');assert.equal([...tokens.matchAll(pattern)].length,2,name);assert.equal([...css.matchAll(pattern)].length,2,name);
  }
+ assert.deepEqual([...css.matchAll(/--dm-scroll-track\s*:\s*([^;]+);/g)].map(match=>match[1]),['var(--dm-board-chrome-fill)']);
  const sections=read('css/10-tokens-final-overrides.css');
  assert.match(sections,/\.app \.dm-section-surface\s*\{\s*--dm-section-fill:var\(--dm-board-chapter-fill\);\s*background:var\(--dm-section-fill\);\s*border-block-start:var\(--dm-board-guide-width\) solid var\(--dm-board-frame-color\);\s*border-block-end:0;/);
  assert.match(sections,/\.app \.dm-section-surface\.dm-section-gap\{--dm-section-fill:var\(--dm-board-between-fill\)/);
